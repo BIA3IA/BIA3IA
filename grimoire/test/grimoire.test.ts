@@ -7,9 +7,9 @@ delete process.env.GRIMOIRE_TOKEN
 const { DRAGONS, GROUPS } = await import("../config.ts")
 const { count, lastYear, local, moodOf, repoOf, starStep } = await import("../src/metrics.ts")
 const { contributions, lastTouched, readSquares } = await import("../src/github.ts")
-const { hasIcon } = await import("../src/icons.ts")
+const { hasIcon, icon, motionCss } = await import("../src/icons.ts")
 const { isFull, moonOf } = await import("../src/moon.ts")
-const { ELSEWHERE, spots, tiles } = await import("../src/circle.ts")
+const { CIRCLE, ELSEWHERE, spots, tiles } = await import("../src/circle.ts")
 const { SHORTEST } = await import("../src/tiles.ts")
 const { guide } = await import("../src/guide.ts")
 const { files, writeReadme } = await import("../src/readme.ts")
@@ -207,8 +207,25 @@ test("the dragons burn with the full moon and the cat is black on Halloween", ()
   assert.doesNotMatch(drawn("2026-11-01", "circle-top-dark.svg"), /--cat:#0a080d/)
 })
 
-test("the circle stops moving once it is drawn, except for the cat", () => {
+test("nothing in the circle moves without a pause, except for the cat", () => {
   for (const [name, svg] of files(EMPTY)) if (name.startsWith("circle-") && !name.startsWith("circle-top")) assert.doesNotMatch(svg, /infinite/, name)
+})
+
+test("every drawing moves a part of itself, unless it is asked to stay still", () => {
+  for (const { icon: name } of [...PROJECTS, { icon: "eye" }]) {
+    assert.match(icon(name, 48, false, 6), /class="alive/, name)
+    assert.doesNotMatch(icon(name, 48), /alive|animation/, name)
+  }
+  assert.equal(motionCss(icon("boat", 48)), "")
+  assert.match(motionCss(icon("boat", 48, false, 6)), /@keyframes tilt/)
+})
+
+test("every rune of the circle comes alive, on a phone too", () => {
+  for (const format of ["dark", "phone"]) {
+    const circle = [...files(EMPTY)].filter(([name]) => name.startsWith("circle-") && name.endsWith(`-${format}.svg`)).map(([, svg]) => svg).join("")
+    const turns = new Set([...circle.matchAll(/--wait:([\d.]+)s/g)].map((match) => match[1]))
+    assert.equal(turns.size, CIRCLE.flatMap((group) => group.projects).length, format)
+  }
 })
 
 test("everything can be drawn from an empty history", () => {

@@ -31,15 +31,18 @@ between them fade from one to the other. The family is a word in [config.ts](./c
 
 When the page opens the circle draws itself, from the rim to the moon, in about four seconds. Every picture has its own
 clock, so nothing in the drawing needs two of them to be exactly together. The rims of the runes turn while they appear
-and then stop: a browser draws the whole picture again at every frame as long as anything in it moves, and with
-thirty-eight of them the page stuttered. For the same reason each picture has only its own pieces of the lines, without
+and then stop, because a browser draws a picture again at every frame as long as anything in it moves, and with almost
+forty of them the page stuttered. After that the drawings take turns: the boat rocks, the eyes blink, the typewriter
+types a few letters. Each one moves for a couple of seconds out of twelve, so only a few pictures are busy at any moment,
+and after five minutes they all rest. How each drawing moves is written next to it in [src/icons.ts](./src/icons.ts).
+To keep it light each picture also has only its own pieces of the lines, without
 masks, and the scales of the dragons are bitmaps. After changing the scales, `node grimoire/bake.ts` makes them again
 (it needs `rsvg-convert` and ImageMagick). Whoever asked their system for less motion
 gets the finished circle at once.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="./out/guide-moods-dark.svg"><img src="./out/guide-moods-light.svg" width="100%" alt="Three runes: awake and glowing, calm, asleep and dim"></picture>
 
-A rune glows for two weeks after my last commit on the default branch of its project, and goes dim and still after three
+A rune glows for two weeks after my last commit on the default branch of its project, and goes dim after three
 months without one. Private projects and the websites always look the same: the Action cannot read the first, and the second
 have no repository to look at.
 

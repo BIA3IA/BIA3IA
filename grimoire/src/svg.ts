@@ -19,7 +19,7 @@ const LIGHT = {
   poli: "#2a609c", hackathon: "#1c7f63", tommi: "#c2560a",
 }
 const DARK: typeof LIGHT = {
-  ink: "#ece7f2", muted: "#a199ae", line: "#6c637c", faint: "#2e2938", violet: "#b796e2",
+  ink: "#ece7f2", muted: "#bbb4c7", line: "#8b819d", faint: "#2e2938", violet: "#b796e2",
   night: "#1b1724", moon: "#e9e3ee", cat: "#ece7f2", eye: "#4a3570",
   poli: "#7fb2e6", hackathon: "#63cfa6", tommi: "#ff9d47",
 }
