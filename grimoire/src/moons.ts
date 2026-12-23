@@ -16,7 +16,7 @@ export function describeMoons(metrics: Metrics): string {
 export function drawMoons(metrics: Metrics, format: Format): Picture {
   const { phone, width } = format
   const top = intro(format, heading(metrics),
-    `PoliNetwork is the student association I build software with at Politecnico di Milano. Its public repositories merged ${thousands(sum(metrics, "total"))} pull requests, ${thousands(sum(metrics, "mine"))} of them mine. The lit part of each moon is my share of one repository.`)
+    `It is the student association I write software for at Politecnico di Milano. ${thousands(sum(metrics, "mine"))} of its ${thousands(sum(metrics, "total"))} merged pull requests came from me. The more a moon is lit, the more of that project I made.`)
   const columns = phone ? 3 : MOONS
   const radius = phone ? 42 : 50
   // On a desktop the first and last moon touch the margins of the page.
@@ -31,7 +31,7 @@ export function drawMoons(metrics: Metrics, format: Format): Picture {
     const size = Math.min(17, (17 * (phone ? step - 6 : radius * 2)) / measure(name, { size: 17, face: "b" }))
     return moon(x, y, radius, { lit: Math.min(1, mine / Math.max(1, total)), waxing: true })
       + text(x, y + radius + 28, name, { size: Math.round(size * 10) / 10, face: "b", anchor: "middle" })
-      + text(x, y + radius + 48, `${thousands(mine)} of ${thousands(total)}`, { size: 15.5, color: "muted", anchor: "middle" })
+      + text(x, y + radius + 48, percent(mine / Math.max(1, total)), { size: 15.5, color: "muted", anchor: "middle" })
   }).join("")
   return { width, height: top.bottom + 34 + Math.ceil(list.length / columns) * rowHeight - 20, body: top.svg + body }
 }

@@ -1,33 +1,35 @@
-import { LOGIN, ORG, WORKS } from "../config.ts"
+import { GROUPS, LOGIN, ORG } from "../config.ts"
+import { describeCircle, drawCircle } from "./circle.ts"
 import { describeDragons, drawDragons } from "./dragons.ts"
 import type { Metrics } from "./metrics.ts"
 import { describeMoons, drawMoons } from "./moons.ts"
-import { describeNight, drawNight } from "./night.ts"
-import { describeSky, drawSky } from "./sky.ts"
 import { DESKTOP, document, escape, PHONE, type Format, type Picture } from "./svg.ts"
-import { describeClosed, describeOpen, describeWork, drawClosed, drawOpen, drawWork } from "./works.ts"
+import { CARD_WIDTH, describeProject, drawHeading, drawProject } from "./works.ts"
 
-type Page = { name: string; href: string; alt: string; draw: (format: Format) => Picture }
+type Page = { name: string; href: string; alt: string; width?: number; draw: (format: Format) => Picture }
 
-export function pages(metrics: Metrics): Record<"sky" | "open" | "closed" | "dragons" | "night" | "moons", Page> & { works: Page[] } {
+type Pages = { circle: Page; groups: { heading: Page; projects: Page[] }[]; dragons: Page; moons: Page }
+
+export function pages(metrics: Metrics): Pages {
   const manual = `https://github.com/${LOGIN}/${LOGIN}/tree/main/grimoire#readme`
   return {
-    sky: { name: "sky", href: manual, alt: describeSky(metrics), draw: (format) => drawSky(metrics, format) },
-    open: { name: "open", href: `https://github.com/${LOGIN}?tab=repositories`, alt: describeOpen(), draw: (format) => drawOpen(metrics, format) },
-    works: WORKS.map((work) => ({
-      name: `work-${work.repo.split("/")[1].replaceAll("_", "-")}`, href: `https://github.com/${work.repo}`,
-      alt: describeWork(work, metrics), draw: (format) => drawWork(work, metrics, format),
+    circle: { name: "circle", href: manual, alt: describeCircle(metrics), draw: (format) => drawCircle(metrics, format) },
+    groups: GROUPS.map((group) => ({
+      heading: { name: `group-${group.id}`, href: `https://github.com/${LOGIN}?tab=repositories`, alt: group.name, draw: (format) => drawHeading(group, format) },
+      projects: group.projects.map((project) => ({
+        name: `project-${project.repo.split("/")[1].replaceAll(/[^\w-]|_/g, "-").toLowerCase()}`,
+        href: project.sealed ? manual : `https://github.com/${project.repo}`, width: CARD_WIDTH,
+        alt: describeProject(project, metrics), draw: (format) => drawProject(project, metrics, format),
+      })),
     })),
-    closed: { name: "closed", href: manual, alt: describeClosed(metrics), draw: (format) => drawClosed(metrics, format) },
     dragons: { name: "dragons", href: manual, alt: describeDragons(metrics), draw: (format) => drawDragons(metrics, format) },
-    night: { name: "night", href: manual, alt: describeNight(metrics), draw: (format) => drawNight(metrics, format) },
     moons: { name: "moons", href: `https://github.com/${ORG}`, alt: describeMoons(metrics), draw: (format) => drawMoons(metrics, format) },
   }
 }
 
 export function files(metrics: Metrics): Map<string, string> {
-  const { works, ...sections } = pages(metrics)
-  const all = [...Object.values(sections) as Page[], ...works]
+  const { circle, groups, dragons, moons } = pages(metrics)
+  const all = [circle, ...groups.flatMap(({ heading, projects }) => [heading, ...projects]), dragons, moons]
   return new Map(all.flatMap(({ name, alt, draw }) => [
     [`${name}-light.svg`, document(draw(DESKTOP), "light", alt)],
     [`${name}-dark.svg`, document(draw(DESKTOP), "dark", alt)],
@@ -40,19 +42,19 @@ export function files(metrics: Metrics): Map<string, string> {
  * drops any other condition in it. So the phone source must not mention it (that file follows the colour scheme by
  * itself) and must come first.
  */
-function picture({ name, href, alt }: Page): string {
+function picture({ name, href, alt, width }: Page): string {
   const file = (variant: string) => `./grimoire/out/${name}-${variant}.svg`
   return `<a href="${href}"><picture><source media="(max-width: 640px)" srcset="${file("phone")}">`
     + `<source media="(prefers-color-scheme: dark)" srcset="${file("dark")}">`
-    + `<img src="${file("light")}" width="100%" align="top" alt="${escape(alt)}"></picture></a>`
+    + `<img src="${file("light")}" width="${width ?? "100%"}" align="top" alt="${escape(alt)}"></picture></a>`
 }
 
 export function writeReadme(metrics: Metrics): string {
-  const { sky, open, works, closed, dragons, night, moons } = pages(metrics)
+  const { circle, groups, dragons, moons } = pages(metrics)
   const section = (...rows: Page[]) => `<p>${rows.map(picture).join("")}</p>`
   return `<!-- Written by grimoire/main.ts. Edit grimoire/ instead: changes made here are overwritten twice a day. -->
 
-${[section(sky), section(open, ...works), section(closed), section(dragons), section(night), section(moons)].join("\n\n<br>\n\n")}
+${[section(circle), ...groups.map(({ heading, projects }) => section(heading, ...projects)), section(dragons), section(moons)].join("\n\n<br>\n\n")}
 
 <sub>Redrawn twice a day from my git history. <a href="./grimoire#readme">How it works</a></sub>
 `

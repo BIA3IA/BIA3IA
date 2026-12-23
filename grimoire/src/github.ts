@@ -67,6 +67,50 @@ export async function findMe(): Promise<{ id: string; years: number[] }> {
   return { id: user.id, years: user.contributionsCollection.contributionYears }
 }
 
+/** Days with their count, from the green squares of a profile page. Empty when the page is not what we expect. */
+export function readSquares(html: string): Record<string, number> {
+  const days = new Map([...html.matchAll(/data-date="([\d-]+)" id="([\w-]+)"/g)].map(([, day, id]) => [id, day]))
+  const counts = [...html.matchAll(/for="([\w-]+)"[^>]*>(No|[\d,]+) contribution/g)]
+  // A year has at least 365 squares. With fewer, or with a square without its label, the total would be wrong.
+  if (days.size < 365 || counts.length !== days.size || counts.some(([, id]) => !days.has(id))) return {}
+  return Object.fromEntries(counts.filter(([, , number]) => number !== "No").map(([, id, number]) => [days.get(id)!, Number(number.replace(",", ""))]))
+}
+
+/** The public list of green squares, or undefined when GitHub does not answer. */
+async function profilePage(): Promise<string | undefined> {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const response = await fetch(`https://github.com/users/${LOGIN}/contributions`, { signal: AbortSignal.timeout(20_000) })
+      if (response.ok) return await response.text()
+    } catch {
+      // Tried again below.
+    }
+    if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, attempt * 2000))
+  }
+}
+
+/**
+ * The contributions on my profile, per day. The API returns fewer than the page shows, so the page comes first. When
+ * GitHub does not answer the previous count stays, and the API is for the day the markup of the page changes.
+ */
+export async function contributions(previous: Record<string, number> = {}): Promise<Record<string, number>> {
+  const page = await profilePage()
+  if (page === undefined && Object.keys(previous).length > 0) {
+    console.warn("The profile page did not answer, so the contributions stay at the last count.")
+    return previous
+  }
+  const squares = readSquares(page ?? "")
+  if (Object.keys(squares).length > 0) return squares
+  console.warn("The profile page could not be read, so the contributions come from the API.")
+
+  type Week = { contributionDays: { date: string; contributionCount: number }[] }
+  const { user } = await graphql<{ user: { contributionsCollection: { contributionCalendar: { weeks: Week[] } } } }>(
+    `query($login: String!) { user(login: $login) { contributionsCollection { contributionCalendar {
+      weeks { contributionDays { date contributionCount } } } } } }`, { login: LOGIN })
+  const days = user.contributionsCollection.contributionCalendar.weeks.flatMap((week) => week.contributionDays)
+  return Object.fromEntries(days.filter((day) => day.contributionCount > 0).map((day) => [day.date, day.contributionCount]))
+}
+
 type RepoNode = { nameWithOwner: string; isPrivate: boolean; isFork: boolean }
 const REPO = "nameWithOwner isPrivate isFork"
 

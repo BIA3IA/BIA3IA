@@ -9,18 +9,20 @@ node grimoire/main.ts --cached   # draw again from the last count, without netwo
 node --test grimoire/test/*.test.ts
 ```
 
-Words, projects, dragons and sealed pages are in [config.ts](./config.ts), and a new project draws its own seal. A new
-dragon also needs a constellation in [src/dragons.ts](./src/dragons.ts). The root `README.md` and everything in `out/`
-are overwritten on every run.
+Words, projects and dragons are in [config.ts](./config.ts). A new project needs a line there and a drawing in
+[src/icons.ts](./src/icons.ts), and it finds its own place in the circle. A new dragon needs its colours in
+[src/dragons.ts](./src/dragons.ts). The root `README.md` and everything in `out/` are overwritten on every run.
 
 ## What is counted
 
 - My commits on the default branch of public repositories: mine, PoliNetwork's, and the ones of other people where I
   committed. Merges and forks are left out, and a commit in two repositories counts once.
-- Hours and days are in Milan time.
+- The contributions are the ones on my GitHub profile page, private ones included, and the marks on the rim of the circle
+  are the same number day by day. The API returns a slightly smaller total, so it is only for
+  when the page cannot be understood. When the page does not answer, the last count stays.
+- "After midnight" means between midnight and 6 in Milan.
 - The six moons at the bottom compare my merged pull requests with all the merged ones, bots included.
 - Of the private repositories, only the ones named in `config.ts` are read, and only their number of commits is kept.
-  Each one is a small star around a dragon or a number on a sealed page, and none is in the other charts.
 - The moon phases are computed, not downloaded, from the main terms in Meeus, *Astronomical Algorithms*.
 
 ## The private counts
