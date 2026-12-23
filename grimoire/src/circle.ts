@@ -254,9 +254,10 @@ export function drawTop(metrics: Metrics, { phone, width }: Format): Picture {
   const start = line + (phone ? 44 : 58)
   const window = { left: -HALF, top: -HALF, right: HALF, bottom: height - HALF }
   const black = isHalloween(metrics.today)
-  const body = (black ? EMBER : "") + title + words.svg + number + `<g transform="translate(${width / 2} ${start + HALF * scale}) scale(${scale})">${circle(metrics, phone, window)}`
+  const drawn = circle(metrics, phone, window)
+  const body = (black ? EMBER : "") + title + words.svg + number + `<g transform="translate(${width / 2} ${start + HALF * scale}) scale(${scale})">${drawn}`
     + `<g class="show" ${after(0.8)}>${livingCat(0, -RIM, phone ? 0.95 : 0.62)}</g></g>`
-  return { width, height: start + height * scale, css: RUNE_CSS + SUMMON_CSS + CAT_CSS + (black ? BLACK_CAT_CSS : ""), body }
+  return { width, height: start + height * scale, css: RUNE_CSS + SUMMON_CSS + motionCss(drawn) + CAT_CSS + (black ? BLACK_CAT_CSS : ""), body }
 }
 
 /** The bottom of the circle and, on a phone, the names that did not fit inside it. */
@@ -265,12 +266,13 @@ export function drawBottom(metrics: Metrics, { phone, width }: Format): Picture 
   const top = LAST * CELL - HALF
   const body = `<g transform="translate(${width / 2} ${-top * scale}) scale(${scale})">${circle(metrics, phone, { left: -HALF, top, right: HALF, bottom: HALF })}</g>`
   let bottom = (HALF - top) * scale
-  if (!phone) return { width, height: bottom, css: RUNE_CSS + SUMMON_CSS, body }
+  const css = RUNE_CSS + SUMMON_CSS + motionCss(body)
+  if (!phone) return { width, height: bottom, css, body }
   const names = CIRCLE.map((group) => {
     const title = text(0, bottom + 36, group.name, { size: 23, face: "h", color: group.family === "dragon" ? "ink" : group.family })
     const list = paragraph(0, bottom + 59, width, group.projects.map((project) => plain(project.name)).join(" · "), { size: 16.5, color: "muted" }, 21)
     bottom = list.bottom + 4
     return title + list.svg
   }).join("")
-  return { width, height: bottom + 4, css: RUNE_CSS + SUMMON_CSS, body: body + names }
+  return { width, height: bottom + 4, css, body: body + names }
 }

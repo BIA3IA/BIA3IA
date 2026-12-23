@@ -2,7 +2,6 @@ import { n } from "./svg.ts"
 
 /** How a drawing can move: it always leaves from its normal look and comes back to it. */
 const MOTIONS = {
-  half: "to{transform:rotate(180deg)}",
   full: "to{transform:rotate(360deg)}",
   tilt: "20%,60%{transform:rotate(-11deg)}40%,80%{transform:rotate(11deg)}",
   hop: "25%,75%{transform:translateY(-4px)}50%{transform:none}",
@@ -13,11 +12,11 @@ const MOTIONS = {
   flip: "50%{transform:scaleX(-1)}",
   pop: "25%,75%{transform:scale(1.250)}50%{transform:none}",
   twinkle: "50%{transform:scale(.2) rotate(90deg)}",
-  signal: "0%,50%{transform:scale(.3);opacity:0}20%,70%{opacity:1}45%,95%{transform:none;opacity:1}",
+  signal: "12%,56%{transform:none;opacity:0}12.010%,56.010%{transform:scale(.3);opacity:0}48%,95%{transform:none;opacity:1}",
   flicker: "20%,50%{opacity:.25}30%,60%{opacity:1}",
   grow: "35%{transform:scaleY(.35)}70%{transform:scaleY(1.080)}",
-  fill: "from{transform:scaleX(0)}70%{transform:none}",
-  write: "from{stroke-dasharray:1 1;stroke-dashoffset:1}70%,to{stroke-dasharray:1 1;stroke-dashoffset:0}",
+  fill: "35%{transform:scaleX(0)}85%{transform:none}",
+  write: "from,85%,to{stroke-dasharray:1 1;stroke-dashoffset:0}35%{stroke-dasharray:1 1;stroke-dashoffset:-1}35.010%{stroke-dasharray:1 1;stroke-dashoffset:1}",
 }
 
 /** A path that stays still, or one that moves: how, around which point, and what. */
@@ -25,7 +24,7 @@ type Part = string | [motion: keyof typeof MOTIONS, origin: string, path: string
 
 /** Line drawings in a box from -24 to 24, so they all share one pen. */
 const ICONS: Record<string, Part[]> = {
-  tesseract: [["half", "0 0", "M-19-11H11V19H-19ZM-11-19H19V11H-11ZM-19-11L-11-19M11-11L19-19M11 19L19 11M-19 19L-11 11M-8-3H3V8H-8ZM-19-11L-8-3M11-11L3-3M11 19L3 8M-19 19L-8 8"]],
+  tesseract: [["full", "0 0", "M-19-11H11V19H-19ZM-11-19H19V11H-11ZM-19-11L-11-19M11-11L19-19M11 19L19 11M-19 19L-11 11M-8-3H3V8H-8ZM-19-11L-8-3M11-11L3-3M11 19L3 8M-19 19L-8 8"]],
   ticket: ["M-21-12H21V-5A5 5 0 0 0 21 5V12H-21V5A5 5 0 0 0-21-5ZM8-12V-8M8-4V0M8 4V8M8 11V12", ["write", "0 0", "M-13 0L-8 5L1-5"]],
   book: ["M0-4C-6-9-14-10-21-8V14C-14 12-6 13 0 18C6 13 14 12 21 14V-8C14-10 6-9 0-4ZM0-4V18M-16-2C-12-3-8-2-5 0M-16 4C-12 3-8 4-5 6M16-2C12-3 8-2 5 0M16 4C12 3 8 4 5 6", ["twinkle", "0 -15", "M0-22L1.800-16.800L7-15L1.800-13.200L0-8L-1.800-13.200L-7-15L-1.800-16.800Z"]],
   plate: ["M12 0A12 12 0 1 1-12 0A12 12 0 1 1 12 0M7 0A7 7 0 1 1-7 0A7 7 0 1 1 7 0", ["hop", "0 0", "M-20-17V19M-23-17V-9C-23-5-17-5-17-9V-17"], ["dip", "0 0", "M20 19V-17C16-14 15-6 16 3H20"]],
@@ -63,7 +62,7 @@ const TIMES = 25
 
 /**
  * The rules for the movements used in a picture. They are many short animations and not an endless one: between two of
- * them the browser has nothing to draw, while an endless one costs 60 frames a second even when nothing moves.
+ * them the browser can rest, while with endless ones the whole page took about a third more processor.
  */
 export function motionCss(body: string): string {
   const used = Object.entries(MOTIONS).filter(([name]) => body.includes(`class="alive ${name}"`))

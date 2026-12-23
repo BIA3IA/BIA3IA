@@ -228,6 +228,12 @@ test("every rune of the circle comes alive, on a phone too", () => {
   }
 })
 
+test("a picture knows every movement it uses", () => {
+  for (const [name, svg] of files(EMPTY)) {
+    for (const [, motion] of svg.matchAll(/class="alive (\w+)"/g)) assert.ok(svg.includes(`@keyframes ${motion}{`) && svg.includes(".alive{"), `${name}: ${motion}`)
+  }
+})
+
 test("everything can be drawn from an empty history", () => {
   for (const [name, svg] of files(EMPTY)) assert.doesNotMatch(svg, /NaN|undefined|Infinity/, name)
 })
