@@ -3,7 +3,7 @@ import type { Metrics } from "./metrics.ts"
 import { type Format, intro, n, paragraph, type Picture, plural, text } from "./svg.ts"
 
 const HEADING = "I own three dragons"
-const SENTENCE = "They are my computers, named after Yu-Gi-Oh! cards. A dragon needs a magician, so each one has its own: the AI agent that looks after it."
+const SENTENCE = "They are my computers. A dragon needs a magician, so each one has its own: the AI agent that looks after it."
 
 export const describeDragons = ({ sealed }: Metrics) =>
   `${HEADING}. ${SENTENCE} ${DRAGONS.map((entry) => `${entry.name}, ${entry.place.toLowerCase()}${sealed[entry.repo] === undefined ? "" : `, ${plural(sealed[entry.repo], "commit")}`}. ${entry.effect} Magician: ${entry.agent}.`).join(" ")}`

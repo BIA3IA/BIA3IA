@@ -8,7 +8,7 @@ import { type Format, measure, n, paragraph, type Picture, text, thousands, wrap
 import { COLUMNS, cut, type Target, type Tile } from "./tiles.ts"
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-const WORDS = "I'm Bianca. I build small things for my friends, bigger ones for my student association, and too many of both after midnight."
+const WORDS = "I build small things for my friends, bigger ones for my student association, and too many of both after midnight."
 
 type Spell = Project & { tint?: string }
 const MACHINES = { name: "Dragons", ring: 1, projects: DRAGONS.map(({ id, repo }): Spell => ({ name: repo.split("/")[1], icon: "eye", tint: eyeColor(id) })) }
