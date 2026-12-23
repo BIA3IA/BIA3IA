@@ -47,7 +47,7 @@ export function tally(history: [string, Commit[]][]): Pick<Metrics, "hours" | "r
   return { hours, repos }
 }
 
-/** `previous` keeps the last known numbers of the private repositories when the token cannot read them. */
+/** `previous` keeps the last known numbers when the token cannot read a private repository or the profile page is down. */
 export async function count(previous?: Metrics): Promise<Metrics> {
   const me = await findMe()
   const names = await findPublicRepos(me.years)
@@ -61,7 +61,7 @@ export async function count(previous?: Metrics): Promise<Metrics> {
   named.forEach((repo, i) => { if (counts[i] !== undefined) sealed[repo] = counts[i] })
 
   const guild = await pool(names.filter((repo) => repo.startsWith(`${ORG}/`)), 3, mergedPulls)
-  return { today: local(new Date()).day, days: await contributions(), ...counted, sealed, guild: guild.sort((a, b) => b.mine - a.mine || a.repo.localeCompare(b.repo)) }
+  return { today: local(new Date()).day, days: await contributions(previous?.days), ...counted, sealed, guild: guild.sort((a, b) => b.mine - a.mine || a.repo.localeCompare(b.repo)) }
 }
 
 export const total = (values: number[]) => values.reduce((sum, value) => sum + value, 0)

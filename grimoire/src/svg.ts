@@ -11,13 +11,13 @@ const fontFace = FACES.map((face) => {
   return `@font-face{font-display:swap;font-family:${family[0]};font-weight:${weight};src:url(data:font/woff2;base64,${file}) format("woff2")}`
 }).join("")
 
-/** Ink on paper, and one violet. Gold is only ever moonlight hours or a cat's eye. */
+/** Ink on paper, and one violet. */
 const LIGHT = {
-  ink: "#211c2a", muted: "#645d70", line: "#9d94ac", faint: "#dcd7e3", violet: "#6d3fa6", gold: "#a8741c",
+  ink: "#211c2a", muted: "#645d70", line: "#9d94ac", faint: "#dcd7e3", violet: "#6d3fa6",
   night: "#2b2438", moon: "#f4eee2", cat: "#211c2a", eye: "#ffd27a",
 }
 const DARK: typeof LIGHT = {
-  ink: "#ece7f2", muted: "#a199ae", line: "#6c637c", faint: "#2e2938", violet: "#b796e2", gold: "#dcb468",
+  ink: "#ece7f2", muted: "#a199ae", line: "#6c637c", faint: "#2e2938", violet: "#b796e2",
   night: "#1b1724", moon: "#e9e3ee", cat: "#ece7f2", eye: "#4a3570",
 }
 

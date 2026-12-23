@@ -10,7 +10,7 @@ const WORDS = "I'm Bianca, and the name means white mage. I build small things f
 
 const facts = (metrics: Metrics): [string, string][] => [
   // The whole calendar, a few days more than a year, because that is the total GitHub shows on the profile.
-  [thousands(total(Object.values(metrics.days))), "contributions this year"],
+  [thousands(total(Object.values(metrics.days))), "contributions in a year"],
   [percent(nightShare(metrics)), "commits after midnight"],
 ]
 
@@ -28,8 +28,10 @@ export function drawCircle(metrics: Metrics, { phone, width }: Format): Picture 
   }).join("")
 
   // The circle is laid out for a desktop and shrunk on a phone, where the names are left to the list below it.
-  const scale = phone ? width / 846 : 1
+  // The cat walks outside the rim, so at nine and three o'clock it needs room at the sides too.
   const rim = 421
+  const room = phone ? 66 : 46
+  const scale = width / 2 / (rim + room)
   const cx = width / 2
   const cy = words.bottom + (phone ? 100 : 78) + rim * scale
   const polar = (turn: number, radius: number) => [Math.cos((turn - 0.25) * Math.PI * 2) * radius, Math.sin((turn - 0.25) * Math.PI * 2) * radius]
@@ -83,5 +85,5 @@ export function drawCircle(metrics: Metrics, { phone, width }: Format): Picture 
     + largeMoon(0, 0, phone ? 62 : 58, moonOf(metrics.today)) + outer.drawn + inner.drawn
     + `<g class="orbit">${walkingCat(0, -rim, phone ? 0.95 : 0.62)}</g></g>`
   const css = `${CAT_CSS}.orbit{transform:rotate(-24deg);animation:orbit 150s linear infinite}@keyframes orbit{from{transform:rotate(-24deg)}to{transform:rotate(336deg)}}`
-  return { width, height: cy + rim * scale + 50 * scale + 4, css, body }
+  return { width, height: cy + rim * scale + room * scale + 4, css, body }
 }

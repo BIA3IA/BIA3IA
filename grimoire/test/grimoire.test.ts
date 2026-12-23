@@ -5,7 +5,7 @@ process.env.GITHUB_TOKEN = "test"
 delete process.env.GRIMOIRE_TOKEN
 const { DRAGONS, PROJECTS } = await import("../config.ts")
 const { count, lastYear, local, nightShare, starStep, tally } = await import("../src/metrics.ts")
-const { readSquares } = await import("../src/github.ts")
+const { contributions, readSquares } = await import("../src/github.ts")
 const { hasIcon } = await import("../src/icons.ts")
 const { moonOf } = await import("../src/moon.ts")
 const { files, writeReadme } = await import("../src/readme.ts")
@@ -122,6 +122,13 @@ test("contributions come from the profile page, and from the API when the page c
   mock.method(console, "warn", () => {})
   fakeGitHub({ sealedVisible: true })
   assert.deepEqual((await count()).days, { "2026-12-01": 7 })
+})
+
+test("when the profile page does not answer the last contributions stay", async (t) => {
+  t.mock.method(globalThis, "setTimeout", (done: () => void) => queueMicrotask(done))
+  t.mock.method(console, "warn", () => {})
+  t.mock.method(globalThis, "fetch", async () => new Response("", { status: 429 }))
+  assert.deepEqual(await contributions({ "2026-12-01": 9 }), { "2026-12-01": 9 })
 })
 
 test("every project has its own drawing and its own page", () => {
