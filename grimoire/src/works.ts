@@ -3,8 +3,8 @@ import { rune } from "./icons.ts"
 import type { Metrics } from "./metrics.ts"
 import { type Format, n, paragraph, type Picture, plural, text } from "./svg.ts"
 
-/** Two of these fit side by side on a desktop. */
-export const CARD_WIDTH = 418
+/** Two of these fit side by side. GitHub's column is 846 wide, but 831 in a 1280 window with a scrollbar. */
+export const CARD_WIDTH = 400
 
 const commits = ({ repo, sealed }: Project, metrics: Metrics) => (sealed ? metrics.sealed[repo] : metrics.repos[repo])
 const note = (project: Project, metrics: Metrics) => {

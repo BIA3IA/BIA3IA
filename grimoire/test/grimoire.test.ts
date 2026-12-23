@@ -151,6 +151,12 @@ test("everything can be drawn from an empty history", () => {
   for (const [name, svg] of files(EMPTY)) assert.doesNotMatch(svg, /NaN|undefined|Infinity/, name)
 })
 
+test("two project cards fit in the column of a 1280 window", () => {
+  const cards = [...writeReadme(EMPTY).matchAll(/out\/project-[^>]*width="(\d+)"/g)].map((card) => Number(card[1]))
+  assert.equal(cards.length, PROJECTS.length)
+  assert.ok(Math.max(...cards) * 2 <= 831)
+})
+
 test("every picture in the README exists, and private repositories are not linked", () => {
   const readme = writeReadme(EMPTY)
   const drawn = files(EMPTY)
