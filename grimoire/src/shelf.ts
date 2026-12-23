@@ -71,7 +71,7 @@ type Plank = { y: number; right: number; brackets: number[]; herbs: [x: number, 
 type Room = { height: number; strip: number; scroll: [number, number]; planks: Plank[]; slots: { x: number; plank: number; share: number }[]; scale: number; cat: { x: number; share: number; top: number } }
 
 const DESKTOP_ROOM: Room = {
-  height: 432, strip: 124, scroll: [624, 24], scale: 1.1,
+  height: 432, strip: 124, scroll: [500, 24], scale: 1.1,
   planks: [{ y: 276, right: 712 + EDGE, brackets: [18, 764], herbs: [[142, 46], [190, 34], [575, 42]] }],
   slots: [14, 12, 12, 12, 12, 12].map((share, i) => ({ share, plank: 0, x: 67.7 + i * 101.52 })), cat: { x: 712, share: 26, top: 124 },
 }
