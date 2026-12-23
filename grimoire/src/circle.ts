@@ -1,5 +1,5 @@
 import { DRAGONS, GROUPS, LOGIN, type Project } from "../config.ts"
-import { BLACK_CAT_CSS, CAT_CSS, livingCat } from "./cat.ts"
+import { BLACK_CAT_CSS, CAT_CSS, EMBER, livingCat } from "./cat.ts"
 import { eyeColor } from "./dragons.ts"
 import { RUNE_CSS, rune } from "./icons.ts"
 import { lastYear, type Metrics, moodOf, starStep, total } from "./metrics.ts"
@@ -184,9 +184,10 @@ export function drawTop(metrics: Metrics, { phone, width }: Format): Picture {
   const height = FIRST * CELL
   const start = line + (phone ? 44 : 58)
   const window = { left: -HALF, top: -HALF, right: HALF, bottom: height - HALF }
-  const body = title + words.svg + number + `<g transform="translate(${width / 2} ${start + HALF * scale}) scale(${scale})">${circle(metrics, phone, window)}`
+  const black = isHalloween(metrics.today)
+  const body = (black ? EMBER : "") + title + words.svg + number + `<g transform="translate(${width / 2} ${start + HALF * scale}) scale(${scale})">${circle(metrics, phone, window)}`
     + `<g class="show" ${after(0.8)}>${livingCat(0, -RIM, phone ? 0.95 : 0.62)}</g></g>`
-  return { width, height: start + height * scale, css: RUNE_CSS + SUMMON_CSS + CAT_CSS + (isHalloween(metrics.today) ? BLACK_CAT_CSS : ""), body }
+  return { width, height: start + height * scale, css: RUNE_CSS + SUMMON_CSS + CAT_CSS + (black ? BLACK_CAT_CSS : ""), body }
 }
 
 /** The bottom of the circle and, on a phone, the names that did not fit inside it. */

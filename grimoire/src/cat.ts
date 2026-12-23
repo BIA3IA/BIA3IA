@@ -29,7 +29,10 @@ export const CAT_CSS = `.walk{transform:rotate(${LIFE[0].at}deg);animation:walk 
   + `.tail{transform-origin:28px 36px;animation:sway 2.600s ease-in-out infinite alternate}.low{transform-origin:42px 70px}@keyframes sway{from{transform:rotate(3deg)}to{transform:rotate(-9deg)}}`
 
 /** On Halloween it is a black cat, and only a light behind it and its eyes tell it from the night. */
-export const BLACK_CAT_CSS = `.cat{--cat:#0a080d;--eye:#ffd21f;filter:drop-shadow(0 0 2.500px #ff8a1f)}.cat .eye{transform-origin:50% 50%;transform-box:fill-box;transform:scale(1.500)}`
+export const BLACK_CAT_CSS = `.cat{--cat:#0a080d;--eye:#ffd21f;filter:url(#ember)}.cat .eye{transform-origin:50% 50%;transform-box:fill-box;transform:scale(1.500)}`
+
+/** An SVG filter, because Safari ignores the CSS ones inside a picture. */
+export const EMBER = `<defs><filter id="ember" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation="2.500" flood-color="#ff8a1f"/></filter></defs>`
 
 // The cat is a silhouette facing right in a 112 by 80 box, with its paws at (58, 74).
 const EYE = `<ellipse class="eye" cx="96" cy="20" rx="1.900" ry="1.500"/>`
