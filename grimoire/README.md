@@ -81,6 +81,10 @@ The same three fly around the moon and look at you from the cave. In the sky a w
 and the hand, turned in space like real ones and then flattened: [src/wings.ts](./src/wings.ts) has the sums, and
 [src/flight.ts](./src/flight.ts) the rounds of everybody who flies.
 
+When two of them cross, the smaller one is farther away and goes behind. A picture cannot reorder what it has drawn, so
+each dragon is there twice, in a far layer and in a near one, and only one of the two shows. If you change a round, a
+test says whether two layers are still enough for their bodies.
+
 A new dragon needs a line in [config.ts](./config.ts), its colours and a seed in [src/dragons.ts](./src/dragons.ts),
 its colours, horns and round in [src/wings.ts](./src/wings.ts), and then `node grimoire/bake.ts` once. That makes the
 bitmap of its scales, which are too many to draw as shapes, and it needs `rsvg-convert` and ImageMagick. The face of

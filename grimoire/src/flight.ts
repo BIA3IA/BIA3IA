@@ -54,3 +54,10 @@ const place = ({ x, y, size, face, tilt }: Point) => `translate(${n(x)}px,${n(y)
 export function travel(name: string, { points, seconds }: ReturnType<typeof flight>, start: number, still: number): string {
   return `.${name}{transform:${place(points[Math.round(STEPS * still)])};animation:${name} ${n(seconds)}s linear -${n(start)}s infinite}@keyframes ${name}{${[...points, points[0]].map((point, i) => `${n((i / STEPS) * 100)}%{transform:${place(point)}}`).join("")}}`
 }
+
+/** Shows something only in the moments of the round when `seen` says so, in step with `travel`. */
+export function reveal(name: string, { points, seconds }: ReturnType<typeof flight>, start: number, still: number, seen: (point: Point) => boolean): string {
+  const look = (i: number) => `visibility:${seen(points[i % STEPS]) ? "visible" : "hidden"}`
+  const turns = points.flatMap((_, i) => (i === 0 || look(i) !== look(i - 1) ? [`${n((i / STEPS) * 100)}%{${look(i)}}`] : []))
+  return `.${name}{${look(Math.round(STEPS * still))};animation:${name} ${n(seconds)}s step-end -${n(start)}s infinite}@keyframes ${name}{${turns.join("")}to{${look(0)}}}`
+}
