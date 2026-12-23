@@ -29,6 +29,8 @@ const MOTIONS = {
   sea: "to{transform:translateX(var(--by))}",
   swing: "20%{transform:rotate(11deg)}44%{transform:rotate(-9deg)}68%{transform:rotate(6deg)}88%{transform:rotate(-3deg)}",
   bounce: "42%{transform:translateY(-4px) scale(1.350)}",
+  glow: "50%{opacity:.45}",
+  chase: "to{stroke-dashoffset:var(--to)}",
 }
 
 /** A path that stays still, or one that moves: how, around which point, and what. */
@@ -71,10 +73,13 @@ export const moving = (motion: keyof typeof MOTIONS, origin: string, wait: numbe
 
 export const hasIcon = (name: string) => name in ICONS
 
-/** Seconds a movement lasts, seconds from one to the next, and how many before everything rests for good. */
+/**
+ * Seconds a movement lasts, seconds from one to the next, and how many before everything rests for good. With a card
+ * starting every second, the round must be longer than the cards are many, or the first start again before the last.
+ */
 const MOVE = 2.4
-const EVERY = 12
-const TIMES = 25
+const EVERY = 34
+const TIMES = 9
 
 /**
  * The rules for the movements used in a picture. They are many short animations and not an endless one: between two of
