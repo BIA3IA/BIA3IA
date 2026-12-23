@@ -223,9 +223,16 @@ test("every drawing moves a part of itself, unless it is asked to stay still", (
 test("every rune of the circle comes alive, on a phone too", () => {
   for (const format of ["dark", "phone"]) {
     const circle = [...files(EMPTY)].filter(([name]) => name.startsWith("circle-") && name.endsWith(`-${format}.svg`)).map(([, svg]) => svg).join("")
-    const turns = new Set([...circle.matchAll(/--wait:([\d.]+)s/g)].map((match) => match[1]))
+    const turns = new Set([...circle.matchAll(/<g class="s-(?:ink|own)"[^>]*--wait:([\d.]+)s/g)].map((match) => match[1]))
     assert.equal(turns.size, CIRCLE.flatMap((group) => group.projects).length, format)
   }
+})
+
+test("every line between two runes pulses, and only in the circle", () => {
+  const circle = [...files(EMPTY)].filter(([name]) => name.startsWith("circle-") && name.endsWith("-dark.svg")).map(([, svg]) => svg).join("")
+  const pulses = new Set([...circle.matchAll(/class="alive pulse" style="--wait:([\d.]+)s/g)].map((match) => match[1]))
+  assert.equal(pulses.size, CIRCLE.flatMap((group) => group.projects).length)
+  for (const [name, svg] of guide()) assert.doesNotMatch(svg, /\.alive\{/, name)
 })
 
 test("a picture knows every movement it uses", () => {

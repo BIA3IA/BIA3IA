@@ -33,8 +33,9 @@ When the page opens the circle draws itself, from the rim to the moon, in about 
 clock, so nothing in the drawing needs two of them to be exactly together. The rims of the runes turn while they appear
 and then stop, because a browser draws a picture again at every frame as long as anything in it moves, and with almost
 forty of them the page stuttered. After that the drawings take turns: the boat rocks, the eyes blink, the typewriter
-types a few letters. Each one moves for a couple of seconds out of twelve, so only a few pictures are busy at any moment,
-and after five minutes they all rest. How each drawing moves is written next to it in [src/icons.ts](./src/icons.ts).
+types a few letters. The stars pulse too, one family after the other. Each movement lasts a couple of seconds out of
+twelve, so the pictures are never all busy together, and after five minutes everything rests. How each drawing moves is
+written next to it in [src/icons.ts](./src/icons.ts).
 To keep it light each picture also has only its own pieces of the lines, without
 masks, and the scales of the dragons are bitmaps. After changing the scales, `node grimoire/bake.ts` makes them again
 (it needs `rsvg-convert` and ImageMagick). Whoever asked their system for less motion

@@ -143,15 +143,20 @@ export const lit = (family: string) => `<radialGradient id="lit-${family}"><stop
 /** Where the lines of the circle meet a rune: on its ring, between the drawing and the name. */
 const knot = ({ y, x, lines }: Spot) => [x, y + (lines.length * LEADING) / 2]
 
-/** One star for every family, in its colour. Between two dragons the line goes from the colour of one to the colour of the other. */
-export function stars(all: Spot[], phone: boolean, hidden: Hidden): string {
-  const drawn = [...Map.groupBy(all, ({ project }) => project.family)].map(([family, members]) => {
+/**
+ * One star for every family, in its colour. Between two dragons the line goes from the colour of one to the colour of the
+ * other. From `wait` on the stars pulse, one family after the other, and the light runs from line to line.
+ */
+export function stars(all: Spot[], phone: boolean, hidden: Hidden, wait?: number): string {
+  const families = [...Map.groupBy(all, ({ project }) => project.family)]
+  const drawn = families.map(([family, members], turn) => {
     if (members.length < 2) return ""
     const step = starStep(members.length)
     const seconds = 1.7 / members.length
     return members.map((_, i) => {
       const [from, to] = [members[(i * step) % members.length], members[((i + 1) * step) % members.length]]
-      const lines = trace(straight(knot(from), knot(to), 0.9 + i * seconds, seconds), hidden)
+      const traced = trace(straight(knot(from), knot(to), 0.9 + i * seconds, seconds), hidden)
+      const lines = traced && wait !== undefined ? `<g class="alive pulse" style="--wait:${n(wait + (EVERY * turn) / families.length + (i * seconds) / 2)}s">${traced}</g>` : traced
       if (!lines || family !== "dragon") return lines && `<g class="s-${family}">${lines}</g>`
       const [[x1, y1], [x2, y2]] = [knot(from), knot(to)].map((at) => at.map(n))
       return `<linearGradient id="scale-${i}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset=".2" stop-color="${from.project.color}"/><stop offset=".8" stop-color="${to.project.color}"/></linearGradient>`
@@ -224,7 +229,7 @@ export function circle(metrics: Metrics, phone: boolean, window: Box): string {
   return (shining.length ? `<defs>${shining.map(lit).join("")}</defs>` : "")
     + `<g class="s-ink" stroke-width="${phone ? 2.4 : 1.4}">${trace(ring(RIM, 0), outside)}</g><g class="s-line" stroke-width=".8">${trace(ring(BAND, 0.2), outside)}${orbits}</g>`
     + `<g class="show" ${after(1)}><path class="s-line" stroke-width="1" d="${starts}"/><path class="s-violet" stroke-width="${phone ? 2.4 : 1.8}" stroke-linecap="round" d="${rays}"/>${months}</g>`
-    + stars(rings.flat(), phone, hidden)
+    + stars(rings.flat(), phone, hidden, ALIVE)
     + (meet(window, around(0, 0, 64)) ? `${MOON_DEFS}<g class="show" ${after(LAST_RUNE)}>${moon(0, 0, 51, moonOf(metrics.today), "tonight")}</g><circle class="flash s-violet" ${after(LAST_RUNE)} r="54" stroke-width="4"/>` : "") + drawn
 }
 

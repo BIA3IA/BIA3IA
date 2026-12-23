@@ -1,6 +1,6 @@
 import { n } from "./svg.ts"
 
-/** How a drawing can move: it always leaves from its normal look and comes back to it. */
+/** How a drawing can move, and the lines between the runes with `pulse`: it always leaves from its normal look and comes back to it. */
 const MOTIONS = {
   full: "to{transform:rotate(360deg)}",
   tilt: "20%,60%{transform:rotate(-11deg)}40%,80%{transform:rotate(11deg)}",
@@ -16,6 +16,7 @@ const MOTIONS = {
   flicker: "20%,50%{opacity:.25}30%,60%{opacity:1}",
   grow: "35%{transform:scaleY(.35)}70%{transform:scaleY(1.080)}",
   fill: "35%{transform:scaleX(0)}85%{transform:none}",
+  pulse: "40%{stroke-width:3.4px;stroke-opacity:1}",
   write: "from,85%,to{stroke-dasharray:1 1;stroke-dashoffset:0}35%{stroke-dasharray:1 1;stroke-dashoffset:-1}35.010%{stroke-dasharray:1 1;stroke-dashoffset:1}",
 }
 
@@ -55,7 +56,7 @@ const ICONS: Record<string, Part[]> = {
 
 export const hasIcon = (name: string) => name in ICONS
 
-/** Seconds a movement lasts, seconds from one to the next, and how many before the drawing rests for good. */
+/** Seconds a movement lasts, seconds from one to the next, and how many before everything rests for good. */
 const MOVE = 2.4
 export const EVERY = 12
 const TIMES = 25
