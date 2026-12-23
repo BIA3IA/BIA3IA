@@ -81,15 +81,18 @@ export function paragraph(x: number, y: number, width: number, content: string, 
   return { svg: lines.map((line, i) => text(x, y + i * leading, line, style)).join(""), bottom: y + (lines.length - 1) * leading }
 }
 
+/** Where the words next to a heading start on a desktop, the same for every section. */
+export const COLUMN = 372
+
 /** The heading and the sentence that open a section: side by side on a desktop, stacked on a phone. */
 export function intro({ phone, width }: Format, heading: string, sentence: string): Block {
-  const title = paragraph(0, 32, phone ? width : 310, heading, { size: 35, face: "h" }, 38)
+  const title = paragraph(0, 32, phone ? width : COLUMN, heading, { size: 35, face: "h" }, 38)
   const body = { size: 17, color: "muted" } as const
   if (phone) {
     const below = paragraph(0, title.bottom + 28, width, sentence, body, 22)
     return { svg: title.svg + below.svg, bottom: below.bottom }
   }
-  const beside = paragraph(340, 25, width - 340, sentence, body, 22)
+  const beside = paragraph(COLUMN, 25, width - COLUMN, sentence, body, 22)
   return { svg: title.svg + beside.svg, bottom: Math.max(title.bottom, beside.bottom) }
 }
 
