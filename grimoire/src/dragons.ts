@@ -48,6 +48,9 @@ const DARK = "#0b0716"
 const OPENING = "M-84 14C-62-26-22-47 18-42C50-38 72-22 88-6C66 22 32 40-6 39C-40 38-64 28-84 14Z"
 
 const FRAME = `x="${-SKIN.width / 2}" y="${-SKIN.height / 2}" width="${SKIN.width}" height="${SKIN.height}"`
+/** Half the side of the bitmap of an iris. */
+const ROUND = 56
+const IRIS = `x="${-ROUND}" y="${-ROUND}" width="${ROUND * 2}" height="${ROUND * 2}"`
 const SEEDS: Record<DragonId, number> = { black: 1009, white: 8928, silver: 16_847 }
 
 /** The scales around an eye, lost in the dark one by one. They never move, so `bake.ts` turns them into a bitmap: drawing hundreds of them at every frame is slow. */
@@ -86,12 +89,10 @@ export function scalesOf(id: DragonId): string {
     + `<g mask="url(#fade)"><rect ${FRAME} fill="${DARK}"/><g transform="rotate(${tilt})">${scales}</g></g></svg>`
 }
 
-/** An eye seen from very close, with the scales around it. `burning` is for the nights of full moon. */
-function eye(id: DragonId, burning: boolean): string {
-  const { hide, iris, tilt } = LOOKS[id]
+/** The iris with its fibres. It moves only as a whole, so it is a bitmap too. */
+export function irisOf(id: DragonId): string {
+  const { iris } = LOOKS[id]
   const next = randomFrom(SEEDS[id])
-  const scales = readFileSync(join(import.meta.dirname, "..", "scales", `${id}.webp`)).toString("base64")
-
   const fibres = (count: number, from: number, to: number, spread: number) => Array.from({ length: count }, (_, i) => {
     const angle = ((i + next() * 0.7) / count) * Math.PI * 2
     const [start, end, bend] = [from + next() * 5, to - next() * spread, angle + (next() - 0.5) * 0.12]
@@ -99,16 +100,23 @@ function eye(id: DragonId, burning: boolean): string {
     return `M${at(angle, start)}Q${at(bend, (start + end) / 2)} ${at(angle, end)}`
   }).join("")
 
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-ROUND} ${-ROUND} ${ROUND * 2} ${ROUND * 2}"><defs><radialGradient id="i"><stop offset=".12" stop-color="${iris[0]}"/><stop offset=".5" stop-color="${iris[1]}"/><stop offset="1" stop-color="${iris[2]}"/></radialGradient></defs>`
+    + `<circle r="54" fill="url(#i)"/><g fill="none" stroke-linecap="round"><path stroke="${iris[0]}" stroke-width=".9" opacity=".6" d="${fibres(84, 12, 42, 20)}"/><path stroke="${iris[2]}" stroke-width="1.3" opacity=".65" d="${fibres(72, 24, 54, 9)}"/><circle r="53" stroke="#08060b" stroke-width="5" opacity=".7"/></g></svg>`
+}
+
+/** An eye seen from very close, with the scales around it. `burning` is for the nights of full moon. */
+function eye(id: DragonId, burning: boolean): string {
+  const { hide, iris, tilt } = LOOKS[id]
+  const bitmap = (name: string) => `data:image/webp;base64,${readFileSync(join(import.meta.dirname, "..", "scales", `${name}.webp`)).toString("base64")}`
+
   return `<defs>`
-    + `<radialGradient id="${id}-i"><stop offset=".12" stop-color="${iris[0]}"/><stop offset=".5" stop-color="${iris[1]}"/><stop offset="1" stop-color="${iris[2]}"/></radialGradient>`
     + `<radialGradient id="${id}-f"><stop offset=".3" stop-color="${iris[1]}" stop-opacity=".8"/><stop offset=".62" stop-color="${iris[1]}" stop-opacity=".34"/><stop offset="1" stop-color="${iris[1]}" stop-opacity="0"/></radialGradient>`
     + (burning ? `<radialGradient id="${id}-b"><stop offset=".1" stop-color="#fff" stop-opacity=".9"/><stop offset=".45" stop-color="${iris[0]}" stop-opacity=".6"/><stop offset="1" stop-color="${iris[1]}" stop-opacity="0"/></radialGradient>` : "")
     + `<linearGradient id="${id}-d" x2="0" y2="1"><stop offset="0" stop-color="#050308" stop-opacity=".85"/><stop offset=".42" stop-color="#050308" stop-opacity="0"/></linearGradient>`
     + `<clipPath id="${id}-c"><path d="${OPENING}"/></clipPath></defs>`
-    + `<ellipse rx="150" ry="112" fill="url(#${id}-f)" opacity=".2"/><image ${FRAME} href="data:image/webp;base64,${scales}"/><g transform="rotate(${tilt})">${burning ? `<ellipse class="fire" rx="156" ry="112" fill="url(#${id}-f)"/>` : ""}`
+    + `<ellipse rx="150" ry="112" fill="url(#${id}-f)" opacity=".2"/><image ${FRAME} href="${bitmap(id)}"/><g transform="rotate(${tilt})">${burning ? `<ellipse class="fire" rx="156" ry="112" fill="url(#${id}-f)"/>` : ""}`
     + `<path d="${OPENING}" fill="#08060b" stroke="#08060b" stroke-width="13" stroke-linejoin="round"/><path d="${OPENING}" fill="none" stroke="${hide[1]}" stroke-width="7" stroke-linejoin="round"/><path d="${OPENING}" fill="${iris[2]}" stroke="#08060b" stroke-width="3" stroke-linejoin="round"/>`
-    + `<g clip-path="url(#${id}-c)"><g class="look"><circle cx="2" cy="-2" r="54" fill="url(#${id}-i)"/>`
-    + `<g transform="translate(2 -2)" fill="none" stroke-linecap="round"><path stroke="${iris[0]}" stroke-width=".9" opacity=".6" d="${fibres(84, 12, 42, 20)}"/><path stroke="${iris[2]}" stroke-width="1.3" opacity=".65" d="${fibres(72, 24, 54, 9)}"/><circle r="53" stroke="#08060b" stroke-width="5" opacity=".7"/>${burning ? `<circle class="fire" r="52" fill="url(#${id}-b)"/>` : ""}`
+    + `<g clip-path="url(#${id}-c)"><g class="look"><g transform="translate(2 -2)"><image ${IRIS} href="${bitmap(`${id}-iris`)}"/>${burning ? `<circle class="fire" r="52" fill="url(#${id}-b)"/>` : ""}`
     + `<path class="slit" d="M0-50C11-22 11 22 0 50C-11 22-11-22 0-50Z" fill="#050308" stroke="${iris[0]}" stroke-width="1.2" stroke-opacity=".7"/></g></g>`
     + `<ellipse cx="-17" cy="-20" rx="9" ry="5.500" fill="#fff" opacity=".9" transform="rotate(-24 -17 -20)"/><circle cx="20" cy="17" r="2.600" fill="#fff" opacity=".55"/>`
     + `<path d="${OPENING}" fill="url(#${id}-d)"/><path class="lid" d="M-100-60H100V48C60 34-50 34-100 48Z" fill="${hide[1]}" stroke="#08060b" stroke-width="4"/></g></g>`

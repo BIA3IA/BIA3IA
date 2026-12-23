@@ -122,6 +122,9 @@ const frame = (fill: string) => `<rect x=".75" y=".75" width="${W - 1.5}" height
 const back = (locked: boolean) => `${frame("#231742")}<rect x="7" y="7" width="98" height="182" rx="3" fill="url(#diamonds)" stroke="currentColor" stroke-width=".8"/><circle cx="56" cy="98" r="27" fill="#231742" stroke="currentColor"/>${dot(56, 98, 19)}`
   + (locked ? `<path fill="#231742" d="M56 87a6.500 6.500 0 0 0-3.500 12L50 110H62L59.500 99A6.500 6.500 0 0 0 56 87Z"/>` : `<circle cx="63" cy="93" r="16" fill="#231742"/>${shape(star(65, 93, 8), 1)}`)
 
+/** Seconds from the turn to move of a card to that of the next. Closer than this too many move together, and the page is slow. */
+const APART = 1
+
 /** Seconds a card takes to show its back and return, and how many before it stops for good. */
 const TURN = 5
 const REST = 300
@@ -145,11 +148,15 @@ function turnCss(moments: number[]): string {
     + `.glint{opacity:0;${animation("glint", 1.5, "var(--later)")}}@keyframes glint{50%{opacity:1;transform:rotate(45deg)}from,to{opacity:0;transform:scale(.2)}}`
 }
 
-/** What a card with new commits has around it: a glow that breathes, two lights that chase each other along the edge, and stars. */
-const EDGE = `<g class="halo">${[[12, 0.07], [7, 0.14], [3.5, 0.3]].map(([width, opacity]) => `<rect width="${W}" height="${H}" rx="7" fill="none" stroke="currentColor" stroke-width="${width}" opacity="${opacity}"/>`).join("")}</g>`
-const LIGHTS = [[20, 0.3, 3.2], [12, 0.5, 2.4], [4, 1, 2]].map(([length, opacity, width]) => `<rect class="chase" x=".75" y=".75" width="${W - 1.5}" height="${H - 1.5}" rx="7" pathLength="100" fill="none" stroke="#fbf3ff" stroke-linecap="round" stroke-width="${width}" opacity="${opacity}" stroke-dasharray="${length} ${50 - length}" style="--from:${length}px"/>`).join("")
-  + [[0, 24, 6], [W, 52, 7], [30, 0, 5.5], [0, 118, 7], [W, 150, 6], [78, H, 6.5], [92, 0, 6], [24, H, 5.5]].map(([x, y, size], i) => `<path class="gleam" style="transform-origin:${x}px ${y}px;animation-delay:-${n((i * 1.37) % 3.2)}s" fill="#fbf3ff" d="${star(x, y, size)}"/>`).join("")
-const EDGE_CSS = ".halo{animation:halo 3.200s ease-in-out infinite}@keyframes halo{50%{opacity:.45}}.chase{stroke-dashoffset:var(--from);animation:chase 7s linear infinite}@keyframes chase{to{stroke-dashoffset:calc(var(--from) - 100px)}}.gleam{animation:gleam 3.200s ease-in-out infinite}@keyframes gleam{from,55%,to{opacity:0;transform:scale(.2)}28%{opacity:1;transform:rotate(45deg)}}"
+/**
+ * What a card with new commits has around it: a glow, two lights on opposite sides of the edge, and stars. They stay lit,
+ * and when it is the card's turn to move the glow breathes, the lights run half the edge, each to the place of the other,
+ * and the stars twinkle. They must all stop between two turns: one that never does has the whole card drawn at every frame.
+ */
+const HALO = [[12, 0.07], [7, 0.14], [3.5, 0.3]].map(([width, opacity]) => `<rect width="${W}" height="${H}" rx="7" fill="none" stroke="currentColor" stroke-width="${width}" opacity="${opacity}"/>`).join("")
+const LIGHTS = [[20, 0.3, 3.2], [12, 0.5, 2.4], [4, 1, 2]].map(([length, opacity, width]) => `<rect class="alive chase" x=".75" y=".75" width="${W - 1.5}" height="${H - 1.5}" rx="7" pathLength="100" fill="none" stroke="#fbf3ff" stroke-linecap="round" stroke-width="${width}" opacity="${opacity}" stroke-dasharray="${length} ${50 - length}" stroke-dashoffset="${length}" style="--to:${length - 50}px;animation-duration:3.500s"/>`).join("")
+const stars = (wait: number) => [[0, 24, 6], [W, 52, 7], [30, 0, 5.5], [0, 118, 7], [W, 150, 6], [78, H, 6.5], [92, 0, 6], [24, H, 5.5]]
+  .map(([x, y, size], i) => moving("spark", `${x}px ${y}px`, wait + ((i * 0.62) % 1.9), `<path fill="#fbf3ff" d="${star(x, y, size)}"/>`, { seconds: 1.6 })).join("")
 
 /** `wait` is when its turn comes to move, in seconds. */
 function drawCard(card: Card, wait: number, phone: boolean, bright: boolean): string {
@@ -172,7 +179,7 @@ function drawCard(card: Card, wait: number, phone: boolean, bright: boolean): st
   return `<defs>${fade("paper", "#32215f", "#170e30")}<clipPath id="window"><path d="M8 26A48 20 0 0 1 104 26V${bottom}H8Z"/></clipPath><clipPath id="card"><rect width="${W}" height="${H}" rx="7"/></clipPath>`
     + `<linearGradient id="foil"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#f3e6ff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`
     + `<pattern id="diamonds" width="14" height="14" patternUnits="userSpaceOnUse"><path fill="none" stroke="#b796e2" stroke-width=".6" d="M7 0L14 7L7 14L0 7Z"/><circle cx="7" cy="7" r="1" fill="#b796e2"/></pattern></defs>`
-    + moving("lift", "0 0", wait, `<g class="turn">${bright ? EDGE : ""}${front}${shine}<g class="back">${back(!project.href)}</g>${bright ? LIGHTS : ""}</g>${sparks}`)
+    + moving("lift", "0 0", wait, `<g class="turn">${bright ? moving("glow", "0 0", wait, HALO, { seconds: 3.5 }) : ""}${front}${shine}<g class="back">${back(!project.href)}</g>${bright ? LIGHTS + stars(wait) : ""}</g>${sparks}`)
 }
 
 /** A piece of the table. Its shares are the parts of the page's width it takes, in hundredths, on a desktop and on a phone. */
@@ -227,8 +234,8 @@ export function tiles(metrics: Metrics): Tile[] {
         const width = share * unit
         const middle = side === "left" ? width - (cell * unit) / 2 : side === "alone" ? width / 2 : (cell * unit) / 2
         const bright = awake(metrics, project.href)
-        const body = `<g color="${COLORS[card.family]}" transform="translate(${n(middle - (W * scale) / 2)} ${n((height - H * scale) / 2)}) scale(${scale})">${drawCard(card, 4 + i * 0.36, phone, bright)}</g>`
-        return { width, height, body: table(width, height).body + body, css: motionCss(body) + turnCss(turns(i + 1)) + (bright ? EDGE_CSS : "") }
+        const body = `<g color="${COLORS[card.family]}" transform="translate(${n(middle - (W * scale) / 2)} ${n((height - H * scale) / 2)}) scale(${scale})">${drawCard(card, 4 + i * APART, phone, bright)}</g>`
+        return { width, height, body: table(width, height).body + body, css: motionCss(body) + turnCss(turns(i + 1)) }
       },
     }
   })
