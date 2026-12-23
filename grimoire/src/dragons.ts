@@ -49,10 +49,16 @@ const FIGURES: Record<DragonId, Figure> = {
 }
 
 const HEADING = "My machines are three dragons"
-const SENTENCE = "They are named after Yu-Gi-Oh! cards, and each has a magician, the coding agent that works on it. All three are written down in private repositories, so I can rebuild them. Every small star is a commit there."
+const SENTENCE = "They are named after Yu-Gi-Oh! cards, and each has a magician, the coding agent that works on it. All three are written down in private repositories, so I can rebuild them. "
 
-export function describeDragons({ sealed }: Metrics): string {
-  return `${HEADING}. ${SENTENCE} ${DRAGONS.map((entry) => `${entry.name}, ${entry.place.toLowerCase()}${sealed[entry.repo] === undefined ? "" : `, ${plural(sealed[entry.repo], "commit")}`}. ${entry.effect} Its magician is ${entry.agent}.`).join(" ")}`
+/** More stars than this would hide the dragon, so each one starts to stand for more commits. */
+const MOST_STARS = 300
+const perStar = ({ sealed }: Metrics) => Math.max(1, Math.ceil(Math.max(...DRAGONS.map(({ repo }) => sealed[repo] ?? 0)) / MOST_STARS))
+const sentence = (metrics: Metrics) => SENTENCE + (perStar(metrics) === 1 ? "Every small star is a commit there." : `Every small star is ${perStar(metrics)} commits there.`)
+
+export function describeDragons(metrics: Metrics): string {
+  const { sealed } = metrics
+  return `${HEADING}. ${sentence(metrics)} ${DRAGONS.map((entry) => `${entry.name}, ${entry.place.toLowerCase()}${sealed[entry.repo] === undefined ? "" : `, ${plural(sealed[entry.repo], "commit")}`}. ${entry.effect} Its magician is ${entry.agent}.`).join(" ")}`
 }
 
 /** Always the same sky for the same dragon: a new commit adds a star and moves none. */
@@ -66,7 +72,7 @@ function* scatter(seed: number): Generator<number> {
 
 const glint = (x: number, y: number, r: number) => `M${n(x)} ${n(y - r)}L${n(x + r * 0.16)} ${n(y - r * 0.16)}L${n(x + r)} ${n(y)}L${n(x + r * 0.16)} ${n(y + r * 0.16)}L${n(x)} ${n(y + r)}L${n(x - r * 0.16)} ${n(y + r * 0.16)}L${n(x - r)} ${n(y)}L${n(x - r * 0.16)} ${n(y - r * 0.16)}Z`
 
-function constellation(id: DragonId, commits: number, seed: number, wide: number): string {
+function constellation(id: DragonId, count: number, seed: number, wide: number): string {
   const { strokes, body, eyes, colour } = FIGURES[id]
   const stars = [...new Set(strokes.flatMap((stroke) => stroke.split(" ")))].map((star) => star.split(",").map(Number))
   const random = scatter(seed)
@@ -74,7 +80,7 @@ function constellation(id: DragonId, commits: number, seed: number, wide: number
   const occupied = [...stars, ...eyes]
   const small: string[] = []
   const margin = (wide - 260) / 2
-  for (let tries = 0; small.length < Math.min(commits, 400) && tries < 20_000; tries++) {
+  for (let tries = 0; small.length < count && tries < 20_000; tries++) {
     const [x, y, size] = [10 - margin + next() * (wide - 20), next() * 212, next()]
     if (occupied.some(([a, b]) => Math.hypot(a - x, b - y) < 9)) continue
     small.push(`<circle cx="${n(x)}" cy="${n(y)}" r="${n(0.7 + size * 0.7)}"/>`)
@@ -94,9 +100,10 @@ function frame(y: number, width: number, height: number): string {
     + `<rect class="s-line" x="5.500" y="${n(y + 5)}" width="${n(width - 11)}" height="${n(height - 10)}" stroke-width=".7"/><path class="s-line" stroke-width=".6" d="${ticks}"/>`
 }
 
-export function drawDragons({ sealed }: Metrics, format: Format): Picture {
+export function drawDragons(metrics: Metrics, format: Format): Picture {
+  const { sealed } = metrics
   const { phone, width } = format
-  const top = intro(format, HEADING, SENTENCE)
+  const top = intro(format, HEADING, sentence(metrics))
   const start = top.bottom + 32
   const plate = 270
   const column = phone ? width : width / 3
@@ -108,7 +115,7 @@ export function drawDragons({ sealed }: Metrics, format: Format): Picture {
     const commits = sealed[entry.repo]
     if (phone) body += frame(y, width, plate)
     else if (i > 0) body += `<path class="s-line" stroke-width=".7" d="M${n(x)} ${n(y + 5)}V${n(y + plate - 5)}"/>`
-    body += `<g transform="translate(${n(x + (column - 260) / 2)} ${n(y + 28)})">${constellation(entry.id, commits ?? 0, 1009 + i * 7919, column - 12)}</g>`
+    body += `<g transform="translate(${n(x + (column - 260) / 2)} ${n(y + 28)})">${constellation(entry.id, Math.ceil((commits ?? 0) / perStar(metrics)), 1009 + i * 7919, column - 12)}</g>`
     const left = phone ? 0 : x + (i === 0 ? 0 : 8)
     const measure = phone ? width : column - 22
     const under = y + plate

@@ -40,7 +40,7 @@ export function drawNight(metrics: Metrics, format: Format): Picture {
     const time = i * (phone ? 6 : 3)
     const hour = (time + 12) % 24
     const x = (time / 24) * width
-    const lit = hour <= NIGHT_ENDS && hour % 24 < NIGHT_ENDS + 1
+    const lit = hour <= NIGHT_ENDS
     return `<path class="s-line" d="M${n(x + 0.5)} ${n(floor)}v6"/>` + text(x, floor + 23, `${String(hour).padStart(2, "0")}:00`, { size: 14.5, color: lit ? "ink" : "muted", anchor: i === 0 ? undefined : "middle" })
   }).join("")
   const css = `${CAT_CSS}.stroll{offset-path:path("${path(0, 24)}");offset-rotate:0deg;offset-distance:47%;animation:stroll 70s linear infinite;animation-delay:-33s}@keyframes stroll{from{offset-distance:0%}to{offset-distance:100%}}`

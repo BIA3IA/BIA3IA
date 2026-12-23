@@ -20,7 +20,7 @@ export const WORKS: { repo: string; name: string; effect: string }[] = [
 export type DragonId = "black" | "white" | "silver"
 
 /**
- * Private repositories that may be named. Only their number of commits is read, and only from the ones listed here:
+ * Private repositories that may be named. Only their number of commits is kept, and only from the ones listed here:
  * any other private repository is dropped as soon as the API returns it.
  */
 export const DRAGONS: { id: DragonId; repo: string; name: string; place: string; effect: string; agent: string }[] = [

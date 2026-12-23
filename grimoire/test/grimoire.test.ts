@@ -59,7 +59,7 @@ test("the moon matches the almanac", () => {
 })
 
 /** Answers like GitHub does for a token that only sees public repositories. */
-function fakeGitHub({ sealedVisible }: { sealedVisible: boolean }) {
+function fakeGitHub({ sealedVisible, contentsVisible = true }: { sealedVisible: boolean; contentsVisible?: boolean }) {
   const repo = (nameWithOwner: string, isPrivate = false) => ({ nameWithOwner, isPrivate, isFork: false })
   const page = (nodes: unknown[]) => ({ pageInfo: { hasNextPage: false, endCursor: "" }, nodes })
   mock.method(globalThis, "fetch", async (_: string, init: { body: string }) => {
@@ -72,6 +72,7 @@ function fakeGitHub({ sealedVisible }: { sealedVisible: boolean }) {
       const name = `${variables.owner}/${variables.name}`
       const sealed = [...DRAGONS, ...SEALED].some((entry) => entry.repo === name)
       if (sealed && !sealedVisible) return Response.json({ data: { repository: null }, errors: [{ type: "NOT_FOUND", message: "no" }] })
+      if (sealed && !contentsVisible) return Response.json({ data: { repository: { defaultBranchRef: null } }, errors: [{ type: "FORBIDDEN", message: "no" }] })
       const node = { oid: name, authoredDate: "2026-12-01T10:00:00Z", parents: { totalCount: 1 } }
       data = { repository: { defaultBranchRef: { target: { history: page([node]) } } } }
     }
@@ -83,6 +84,19 @@ test("without the private token the last known private counts stay", async () =>
   fakeGitHub({ sealedVisible: false })
   const sealed = { [DRAGONS[0].repo]: 38 }
   assert.deepEqual((await count({ ...EMPTY, sealed })).sealed, sealed)
+})
+
+test("a token without access to contents does not turn the private counts into zeros", async () => {
+  fakeGitHub({ sealedVisible: true, contentsVisible: false })
+  const sealed = { [DRAGONS[0].repo]: 38 }
+  assert.deepEqual((await count({ ...EMPTY, sealed })).sealed, sealed)
+})
+
+test("the dragons' legend stays true when commits outnumber the stars", () => {
+  const crowded = { ...EMPTY, sealed: { [DRAGONS[0].repo]: 900 } }
+  const stars = files(crowded).get("dragons-dark.svg")!.match(/r="(0\.[7-9]\d*|1|1\.[0-4]\d*)"/g)!
+  assert.equal(stars.length, 300)
+  assert.match(writeReadme(crowded), /Every small star is 3 commits/)
 })
 
 test("private commits never reach the charts, and unnamed private repositories never appear", async () => {

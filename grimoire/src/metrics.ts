@@ -61,10 +61,10 @@ export async function count(previous?: Metrics): Promise<Metrics> {
   const counted = tally(history)
 
   const sealed: Metrics["sealed"] = {}
-  await pool([...DRAGONS, ...SEALED].map((entry) => entry.repo), 3, async (repo) => {
-    const known = (await myCommits(repo, me.id))?.length ?? previous?.sealed[repo]
-    if (known !== undefined) sealed[repo] = known
-  })
+  const named = [...DRAGONS, ...SEALED].map((entry) => entry.repo)
+  const counts = await pool(named, 3, async (repo) => (await myCommits(repo, me.id))?.length ?? previous?.sealed[repo])
+  // Written in the order of config.ts, so the same numbers always make the same file.
+  named.forEach((repo, i) => { if (counts[i] !== undefined) sealed[repo] = counts[i] })
 
   const guild = await pool(names.filter((repo) => repo.startsWith(`${ORG}/`)), 3, mergedPulls)
   return { today: local(new Date()).day, ...counted, sealed, guild: guild.sort((a, b) => b.mine - a.mine || a.repo.localeCompare(b.repo)) }

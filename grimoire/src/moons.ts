@@ -28,7 +28,7 @@ export function drawMoons(metrics: Metrics, format: Format): Picture {
     const x = first + (i % columns) * step
     const y = top.bottom + 34 + radius + Math.floor(i / columns) * rowHeight
     const name = shortName(repo)
-    const size = Math.min(17, (17 * (step - 6)) / measure(name, { size: 17, face: "b" }))
+    const size = Math.min(17, (17 * (phone ? step - 6 : radius * 2)) / measure(name, { size: 17, face: "b" }))
     return moon(x, y, radius, { lit: Math.min(1, mine / Math.max(1, total)), waxing: true })
       + text(x, y + radius + 28, name, { size: Math.round(size * 10) / 10, face: "b", anchor: "middle" })
       + text(x, y + radius + 48, `${thousands(mine)} of ${thousands(total)}`, { size: 15.5, color: "muted", anchor: "middle" })
