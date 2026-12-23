@@ -3,10 +3,15 @@ import { afterEach, mock, test } from "node:test"
 
 process.env.GITHUB_TOKEN = "test"
 delete process.env.GRIMOIRE_TOKEN
-const { DRAGONS, SEALED, WORKS } = await import("../config.ts")
-const { count, lastYear, local, nightShare, peaks, starStep, tally } = await import("../src/metrics.ts")
+const { DRAGONS, PROJECTS } = await import("../config.ts")
+const { count, lastYear, local, nightShare, starStep, tally } = await import("../src/metrics.ts")
+const { readSquares } = await import("../src/github.ts")
+const { hasIcon } = await import("../src/icons.ts")
 const { moonOf } = await import("../src/moon.ts")
 const { files, writeReadme } = await import("../src/readme.ts")
+
+const SEALED = [...DRAGONS, ...PROJECTS.filter((project) => project.sealed)]
+const LINKED = PROJECTS.filter((project) => !project.sealed)
 
 afterEach(() => mock.restoreAll())
 
@@ -19,11 +24,9 @@ test("dates are read in Milan, in winter and in summer", () => {
 
 test("a commit shared by two repositories counts once", () => {
   const shared = { sha: "a", date: "2026-05-01T10:00:00Z" }
-  const { days, hours, repos } = tally([["x/one", [shared]], ["x/two", [shared, { sha: "b", date: "2026-05-03T10:00:00Z" }]]])
-  assert.deepEqual(days, { "2026-05-01": 1, "2026-05-03": 1 })
+  const { hours, repos } = tally([["x/one", [shared]], ["x/two", [shared, { sha: "b", date: "2026-05-03T10:00:00Z" }]]])
   assert.equal(hours[12], 2)
-  const noon = Array.from({ length: 24 }, (_, hour) => (hour === 12 ? 1 : 0))
-  assert.deepEqual(repos, { "x/one": { commits: 1, last: "2026-05-01", hours: noon }, "x/two": { commits: 1, last: "2026-05-03", hours: noon } })
+  assert.deepEqual(repos, { "x/one": 1, "x/two": 1 })
 })
 
 test("night goes from midnight to 6, and an empty history is not a division by zero", () => {
@@ -32,11 +35,28 @@ test("night goes from midnight to 6, and an empty history is not a division by z
   assert.equal(nightShare(EMPTY), 0)
 })
 
-test("the year has 365 days and one peak for each month with commits", () => {
-  const year = lastYear({ today: "2026-12-23", days: { "2026-12-01": 2, "2026-12-02": 5, "2026-03-04": 1, "2025-12-23": 99 } })
+test("the year has 365 days and ends today", () => {
+  const year = lastYear({ today: "2026-12-23", days: { "2026-12-23": 2, "2025-12-24": 1, "2025-12-23": 99 } })
   assert.equal(year.length, 365)
-  assert.equal(year.at(-1)!.day, "2026-12-23")
-  assert.deepEqual(peaks(year).map(({ day }) => day), ["2026-03-04", "2026-12-02"])
+  assert.deepEqual(year.at(-1), { day: "2026-12-23", count: 2 })
+  assert.deepEqual(year[0], { day: "2025-12-24", count: 1 })
+})
+
+/** The profile page's squares, `first` on the oldest day and nothing on the others. */
+function squares(amount: number, first: string) {
+  const cells = Array.from({ length: amount }, (_, i) => {
+    const day = new Date(Date.UTC(2025, 11, 21 + i)).toISOString().slice(0, 10)
+    return `<td data-date="${day}" id="day-${i}" data-level="1"></td><tool-tip id="tip-${i}" for="day-${i}" class="x">${i === 0 ? first : "No contributions"} on that day.</tool-tip>`
+  })
+  return cells.join("\n")
+}
+
+test("the profile page is read whole or not at all", () => {
+  assert.deepEqual(readSquares(squares(368, "1,204 contributions")), { "2025-12-21": 1204 })
+  assert.deepEqual(readSquares(squares(368, "1 contribution")), { "2025-12-21": 1 })
+  assert.deepEqual(readSquares(squares(200, "1 contribution")), {})
+  assert.deepEqual(readSquares(squares(368, "Some contributions")), {})
+  assert.deepEqual(readSquares("<html>Sign in</html>"), {})
 })
 
 test("the star is always drawn in one stroke", () => {
@@ -59,18 +79,20 @@ test("the moon matches the almanac", () => {
 })
 
 /** Answers like GitHub does for a token that only sees public repositories. */
-function fakeGitHub({ sealedVisible, contentsVisible = true }: { sealedVisible: boolean; contentsVisible?: boolean }) {
+function fakeGitHub({ sealedVisible, contentsVisible = true, profile = "" }: { sealedVisible: boolean; contentsVisible?: boolean; profile?: string }) {
   const repo = (nameWithOwner: string, isPrivate = false) => ({ nameWithOwner, isPrivate, isFork: false })
   const page = (nodes: unknown[]) => ({ pageInfo: { hasNextPage: false, endCursor: "" }, nodes })
-  mock.method(globalThis, "fetch", async (_: string, init: { body: string }) => {
+  mock.method(globalThis, "fetch", async (url: string, init: { body: string }) => {
+    if (!url.startsWith("https://api.github.com/")) return new Response(profile)
     const { query, variables } = JSON.parse(init.body)
     let data: unknown
     if (query.includes("contributionYears")) data = { user: { id: "me", contributionsCollection: { contributionYears: [2026] } } }
     else if (query.includes("commitContributionsByRepository")) data = { user: { contributionsCollection: { commitContributionsByRepository: [{ repository: repo("client/secret", true) }] } } }
+    else if (query.includes("contributionCalendar")) data = { user: { contributionsCollection: { contributionCalendar: { weeks: [{ contributionDays: [{ date: "2026-12-01", contributionCount: 7 }, { date: "2026-12-02", contributionCount: 0 }] }] } } } }
     else if (query.includes("repositories(")) data = { owner: { repositories: page(variables.login === "BIA3IA" ? [repo("BIA3IA/boh-fame")] : []) } }
     else {
       const name = `${variables.owner}/${variables.name}`
-      const sealed = [...DRAGONS, ...SEALED].some((entry) => entry.repo === name)
+      const sealed = SEALED.some((entry) => entry.repo === name)
       if (sealed && !sealedVisible) return Response.json({ data: { repository: null }, errors: [{ type: "NOT_FOUND", message: "no" }] })
       if (sealed && !contentsVisible) return Response.json({ data: { repository: { defaultBranchRef: null } }, errors: [{ type: "FORBIDDEN", message: "no" }] })
       const node = { oid: name, authoredDate: "2026-12-01T10:00:00Z", parents: { totalCount: 1 } }
@@ -92,19 +114,29 @@ test("a token without access to contents does not turn the private counts into z
   assert.deepEqual((await count({ ...EMPTY, sealed })).sealed, sealed)
 })
 
-test("the dragons' legend stays true when commits outnumber the stars", () => {
-  const crowded = { ...EMPTY, sealed: { [DRAGONS[0].repo]: 900 } }
-  const stars = files(crowded).get("dragons-dark.svg")!.match(/r="(0\.[7-9]\d*|1|1\.[0-4]\d*)"/g)!
-  assert.equal(stars.length, 300)
-  assert.match(writeReadme(crowded), /Every small star is 3 commits/)
+test("contributions come from the profile page, and from the API when the page cannot be read", async () => {
+  mock.method(console, "warn", () => {})
+  fakeGitHub({ sealedVisible: true, profile: squares(368, "5 contributions") })
+  assert.deepEqual((await count()).days, { "2025-12-21": 5 })
+  mock.restoreAll()
+  mock.method(console, "warn", () => {})
+  fakeGitHub({ sealedVisible: true })
+  assert.deepEqual((await count()).days, { "2026-12-01": 7 })
 })
 
-test("private commits never reach the charts, and unnamed private repositories never appear", async () => {
+test("every project has its own drawing and its own page", () => {
+  for (const { icon, name } of PROJECTS) assert.ok(hasIcon(icon), name)
+  assert.equal(new Set(PROJECTS.map((project) => project.icon)).size, PROJECTS.length)
+  const pages = [...files(EMPTY).keys()]
+  assert.equal(pages.filter((name) => /^project-.*-dark\.svg$/.test(name)).length, PROJECTS.length)
+})
+
+test("private commits never reach the public counts, and unnamed private repositories never appear", async () => {
   fakeGitHub({ sealedVisible: true })
   const metrics = await count()
   assert.equal(metrics.sealed[DRAGONS[0].repo], 1)
   assert.deepEqual(Object.keys(metrics.repos), ["BIA3IA/boh-fame"])
-  assert.deepEqual(metrics.days, { "2026-12-01": 1 })
+  assert.equal(metrics.hours.reduce((sum, value) => sum + value, 0), 1)
   assert.doesNotMatch(JSON.stringify(metrics) + writeReadme(metrics), /secret/)
 })
 
@@ -117,6 +149,6 @@ test("every picture in the README exists, and private repositories are not linke
   const drawn = files(EMPTY)
   const used = [...readme.matchAll(/\.\/grimoire\/out\/([\w-]+\.svg)/g)].map((match) => match[1])
   assert.deepEqual([...new Set(used)].sort(), [...drawn.keys()].sort())
-  for (const { repo } of WORKS) assert.ok(readme.includes(`href="https://github.com/${repo}"`))
-  for (const { repo } of [...DRAGONS, ...SEALED]) assert.ok(!readme.includes(`github.com/${repo}`))
+  for (const { repo } of LINKED) assert.ok(readme.includes(`href="https://github.com/${repo}"`))
+  for (const { repo } of SEALED) assert.ok(!readme.includes(`github.com/${repo}`))
 })
