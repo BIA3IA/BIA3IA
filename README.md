@@ -1,6 +1,6 @@
 <!-- Written by grimoire/main.ts. Edit grimoire/ instead: changes made here are overwritten twice a day. -->
 
-<p><a href="https://github.com/BIA3IA/BIA3IA/tree/main/grimoire#readme"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/sky-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/sky-dark.svg"><img src="./grimoire/out/sky-light.svg" width="100%" align="top" alt="Maga Bianca. A round star chart of my last year of public work, 964 commits. Every ray is a day, under the moon of that week, and the star joins the best day of each month. Tonight's moon is in the middle, and a cat walks around the rim."></picture></a></p>
+<p><a href="https://github.com/BIA3IA/BIA3IA/tree/main/grimoire#readme"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/sky-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/sky-dark.svg"><img src="./grimoire/out/sky-light.svg" width="100%" align="top" alt="Maga Bianca. A round star chart of my last year of public work, 966 commits. Every ray is a day, under the moon of that week, and the star joins the best day of each month. Tonight's moon is in the middle, and a cat walks around the rim."></picture></a></p>
 
 <br>
 
@@ -16,10 +16,10 @@
 
 <br>
 
-<p><a href="https://github.com/BIA3IA/BIA3IA/tree/main/grimoire#readme"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/night-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/night-dark.svg"><img src="./grimoire/out/night-light.svg" width="100%" align="top" alt="17% of my commits come after midnight. Of 1,435 public commits, 242 happened between midnight and 6 in the morning, Milan time. The hours of the day are drawn as hills, with a cat walking along the top."></picture></a></p>
+<p><a href="https://github.com/BIA3IA/BIA3IA/tree/main/grimoire#readme"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/night-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/night-dark.svg"><img src="./grimoire/out/night-light.svg" width="100%" align="top" alt="17% of my commits come after midnight. Of 1,437 public commits, 242 happened between midnight and 6 in the morning, Milan time. The hours of the day are drawn as hills, with a cat walking along the top."></picture></a></p>
 
 <br>
 
-<p><a href="https://github.com/PoliNetworkOrg"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/moons-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/moons-dark.svg"><img src="./grimoire/out/moons-light.svg" width="100%" align="top" alt="10% of PoliNetwork's pull requests are mine: 243 of the 2,493 merged in its public repositories. web 43%, backend 28%, admin 22%, live-audience 89%, auth 11%, aule 24%."></picture></a></p>
+<p><a href="https://github.com/PoliNetworkOrg"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/moons-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/moons-dark.svg"><img src="./grimoire/out/moons-light.svg" width="100%" align="top" alt="10% of PoliNetwork's pull requests are mine: 245 of the 2,495 merged in its public repositories. web 43%, backend 28%, admin 23%, live-audience 89%, auth 11%, aule 24%."></picture></a></p>
 
 <sub>Redrawn twice a day from my git history. <a href="./grimoire#readme">How it works</a></sub>
