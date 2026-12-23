@@ -146,9 +146,9 @@ function rocks(width: number, y: number, way: 1 | -1, most: number, step: number
 export function drawDragons(metrics: Metrics, { phone, width }: Format): Picture {
   const [left, roof] = [phone ? 14 : 16, 26]
   const title = text(left, roof + (phone ? 92 : 100), HEADING, { size: phone ? 30 : 36, face: "h" })
-  const words = paragraph(left + 1, roof + (phone ? 118 : 127), phone ? width - 28 : 560, SENTENCE, { size: 16.5, color: "muted" }, 20)
+  const words = paragraph(left + 1, roof + (phone ? 118 : 127), width - 28, SENTENCE, { size: 16.5, color: "muted" }, 20)
   const zoom = phone ? 1.12 : 1
-  let y = words.bottom + (phone ? 8 : 4)
+  let y = words.bottom + (phone ? 8 : 22)
   let lowest = 0
   const body = DRAGONS.map((entry, i) => {
     const x = phone ? 0 : i * WIDE
