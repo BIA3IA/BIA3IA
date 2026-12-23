@@ -4,9 +4,6 @@ export const LOGIN = "BIA3IA"
 export const ORG = "PoliNetworkOrg"
 export const TIME_ZONE = "Europe/Rome"
 
-/** Never counted: this repository would count its own robot. */
-export const IGNORED = new Set(["BIA3IA/BIA3IA"])
-
 export type Project = {
   name: string
   /** One of the drawings in src/icons.ts. */

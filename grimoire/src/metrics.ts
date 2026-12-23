@@ -1,5 +1,5 @@
-import { DRAGONS, ORG, TIME_ZONE } from "../config.ts"
-import { contributions, findMe, findPublicRepos, type Guild, mergedPulls, myCommits, pool } from "./github.ts"
+import { DRAGONS, TIME_ZONE } from "../config.ts"
+import { contributions, type Guild, guildRepos, mergedPulls, myCommits, myId, pool } from "./github.ts"
 
 export type Metrics = {
   /** Milan's date of the count, YYYY-MM-DD. */
@@ -29,16 +29,14 @@ export function addDays(day: string, amount: number): string {
 
 /** `previous` keeps the last known numbers when the token cannot read a private repository or the profile page is down. */
 export async function count(previous?: Metrics): Promise<Metrics> {
-  const me = await findMe()
-  const names = await findPublicRepos(me.years)
-
+  const me = await myId()
   const sealed: Metrics["sealed"] = {}
   const named = DRAGONS.map((entry) => entry.repo)
-  const counts = await pool(named, 3, async (repo) => (await myCommits(repo, me.id)) ?? previous?.sealed[repo])
+  const counts = await pool(named, 3, async (repo) => (await myCommits(repo, me)) ?? previous?.sealed[repo])
   // Written in the order of config.ts, so the same numbers always make the same file.
   named.forEach((repo, i) => { if (counts[i] !== undefined) sealed[repo] = counts[i] })
 
-  const guild = await pool(names.filter((repo) => repo.startsWith(`${ORG}/`)), 3, mergedPulls)
+  const guild = await pool(await guildRepos(), 3, mergedPulls)
   return { today: local(new Date()), days: await contributions(previous?.days), sealed, guild: guild.sort((a, b) => b.mine - a.mine || a.repo.localeCompare(b.repo)) }
 }
 

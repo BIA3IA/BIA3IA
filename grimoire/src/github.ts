@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process"
-import { IGNORED, LOGIN, ORG } from "../config.ts"
+import { LOGIN, ORG } from "../config.ts"
 
-/** GRIMOIRE_TOKEN can also read the private repositories named in config.ts, GITHUB_TOKEN only the public ones. */
+/** GRIMOIRE_TOKEN can also read the private repositories of the dragons, GITHUB_TOKEN only the public ones. */
 let token = process.env.GRIMOIRE_TOKEN || process.env.GITHUB_TOKEN
 const publicToken = process.env.GITHUB_TOKEN
 
@@ -61,10 +61,8 @@ export async function pool<T, R>(items: T[], size: number, work: (item: T) => Pr
   return results
 }
 
-export async function findMe(): Promise<{ id: string; years: number[] }> {
-  const { user } = await graphql<{ user: { id: string; contributionsCollection: { contributionYears: number[] } } }>(
-    `query($login: String!) { user(login: $login) { id contributionsCollection { contributionYears } } }`, { login: LOGIN })
-  return { id: user.id, years: user.contributionsCollection.contributionYears }
+export async function myId(): Promise<string> {
+  return (await graphql<{ user: { id: string } }>(`query($login: String!) { user(login: $login) { id } }`, { login: LOGIN })).user.id
 }
 
 /** Days with their count, from the green squares of a profile page. Empty when the page is not what we expect. */
@@ -111,27 +109,13 @@ export async function contributions(previous: Record<string, number> = {}): Prom
   return Object.fromEntries(days.filter((day) => day.contributionCount > 0).map((day) => [day.date, day.contributionCount]))
 }
 
-type RepoNode = { nameWithOwner: string; isPrivate: boolean; isFork: boolean }
-const REPO = "nameWithOwner isPrivate isFork"
-
-/** Public repositories: mine, PoliNetwork's, and those of others where I committed. Private ones never leave here. */
-export async function findPublicRepos(years: number[]): Promise<string[]> {
-  const list = (kind: "user" | "organization", login: string) => paginate(async (after) =>
-    (await graphql<{ owner: { repositories: Page<RepoNode> } }>(
-      `query($login: String!, $after: String) { owner: ${kind}(login: $login) {
-        repositories(first: 100, after: $after, privacy: PUBLIC${kind === "user" ? ", ownerAffiliations: OWNER" : ""}) {
-          pageInfo { hasNextPage endCursor } nodes { ${REPO} } } } }`, { login, after })).owner.repositories)
-  const elsewhere = pool(years, 3, async (year) =>
-    (await graphql<{ user: { contributionsCollection: { commitContributionsByRepository: { repository: RepoNode }[] } } }>(
-      `query($login: String!, $from: DateTime!, $to: DateTime!) { user(login: $login) {
-        contributionsCollection(from: $from, to: $to) {
-          commitContributionsByRepository(maxRepositories: 100) { repository { ${REPO} } } } } }`,
-      { login: LOGIN, from: `${year}-01-01T00:00:00Z`, to: `${year}-12-31T23:59:59Z` },
-    )).user.contributionsCollection.commitContributionsByRepository.map((entry) => entry.repository))
-
-  const found = (await Promise.all([list("user", LOGIN), list("organization", ORG), elsewhere])).flat(2)
-  const names = found.filter((repo) => !repo.isPrivate && !repo.isFork).map((repo) => repo.nameWithOwner)
-  return [...new Set(names)].filter((name) => !IGNORED.has(name)).sort()
+/** PoliNetwork's public repositories, forks left out. */
+export async function guildRepos(): Promise<string[]> {
+  type Repo = { nameWithOwner: string; isFork: boolean }
+  const repos = await paginate(async (after) => (await graphql<{ organization: { repositories: Page<Repo> } }>(
+    `query($login: String!, $after: String) { organization(login: $login) { repositories(first: 100, after: $after, privacy: PUBLIC) {
+      pageInfo { hasNextPage endCursor } nodes { nameWithOwner isFork } } } }`, { login: ORG, after })).organization.repositories)
+  return repos.filter((repo) => !repo.isFork).map((repo) => repo.nameWithOwner)
 }
 
 /** How many commits I made on the default branch, merges excluded. Undefined when the token cannot see the repository or its contents. */

@@ -68,16 +68,15 @@ test("the moon matches the almanac", () => {
 
 /** Answers like GitHub does for a token that only sees public repositories. */
 function fakeGitHub({ sealedVisible, contentsVisible = true, profile = "" }: { sealedVisible: boolean; contentsVisible?: boolean; profile?: string }) {
-  const repo = (nameWithOwner: string, isPrivate = false) => ({ nameWithOwner, isPrivate, isFork: false })
   const page = (nodes: unknown[]) => ({ pageInfo: { hasNextPage: false, endCursor: "" }, nodes })
   mock.method(globalThis, "fetch", async (url: string, init: { body: string }) => {
     if (!url.startsWith("https://api.github.com/")) return new Response(profile)
     const { query, variables } = JSON.parse(init.body)
     let data: unknown
-    if (query.includes("contributionYears")) data = { user: { id: "me", contributionsCollection: { contributionYears: [2026] } } }
-    else if (query.includes("commitContributionsByRepository")) data = { user: { contributionsCollection: { commitContributionsByRepository: [{ repository: repo("client/secret", true) }] } } }
-    else if (query.includes("contributionCalendar")) data = { user: { contributionsCollection: { contributionCalendar: { weeks: [{ contributionDays: [{ date: "2026-12-01", contributionCount: 7 }, { date: "2026-12-02", contributionCount: 0 }] }] } } } }
-    else if (query.includes("repositories(")) data = { owner: { repositories: page(variables.login === "BIA3IA" ? [repo("BIA3IA/boh-fame")] : []) } }
+    if (query.includes("contributionCalendar")) data = { user: { contributionsCollection: { contributionCalendar: { weeks: [{ contributionDays: [{ date: "2026-12-01", contributionCount: 7 }, { date: "2026-12-02", contributionCount: 0 }] }] } } } }
+    else if (query.includes("repositories(")) data = { organization: { repositories: page([{ nameWithOwner: "PoliNetworkOrg/web", isFork: false }, { nameWithOwner: "PoliNetworkOrg/copied", isFork: true }]) } }
+    else if (query.includes("issueCount")) data = { mine: { issueCount: 3 }, all: { pullRequests: { totalCount: 4 } } }
+    else if (query.includes("{ id }") && !query.includes("repository(")) data = { user: { id: "me" } }
     else {
       const name = `${variables.owner}/${variables.name}`
       const sealed = DRAGONS.some((entry) => entry.repo === name)
@@ -144,9 +143,9 @@ test("the pieces of the circle fill every row, and no row is too low for GitHub"
 })
 
 test("a click on a rune opens its project, on a desktop and on a phone", () => {
-  for (const { project, x, y, radius } of [false, true].flatMap((phone) => spots(phone).flat())) {
-    // The middle of the rune and eight points around it.
-    const points = [[0, 0], ...Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4) * radius * 0.6, Math.sin((i * Math.PI) / 4) * radius * 0.6])]
+  for (const { project, x, y, radius, label } of [false, true].flatMap((phone) => spots(phone).flat())) {
+    // The middle of the rune, eight points around it and the middle of the name.
+    const points = [...(label ? [[0, (label.top + label.bottom) / 2 - y]] : []), [0, 0], ...Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4) * radius * 0.6, Math.sin((i * Math.PI) / 4) * radius * 0.6])]
     for (const [dx, dy] of points) {
       const [column, row] = [x + dx, y + dy].map((value) => ((value + 427) / 854) * 100)
       const tile = tiles().find((entry) => column >= entry.x && column < entry.x + entry.width && row >= entry.y && row < entry.y + entry.height)
@@ -155,11 +154,11 @@ test("a click on a rune opens its project, on a desktop and on a phone", () => {
   }
 })
 
-test("private repositories other than the dragons never appear", async () => {
+test("only the dragons and PoliNetwork's own repositories are counted", async () => {
   fakeGitHub({ sealedVisible: true })
   const metrics = await count()
   assert.deepEqual(metrics.sealed, Object.fromEntries(DRAGONS.map(({ repo }) => [repo, 1])))
-  assert.doesNotMatch(JSON.stringify(metrics) + writeReadme(metrics), /secret/)
+  assert.deepEqual(metrics.guild, [{ repo: "PoliNetworkOrg/web", mine: 3, total: 4 }])
 })
 
 test("everything can be drawn from an empty history", () => {

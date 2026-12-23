@@ -83,7 +83,7 @@ function cutCircle(): Tile[] {
     const href = project.href ?? ELSEWHERE
     return [
       { href, weight: 1, covers: covers((a, b) => Math.hypot(a - x, b - y) < radius) },
-      ...(label ? [{ href, weight: 0.4, covers: covers((a, b) => inside(label, a, b)) }] : []),
+      ...(label ? [{ href, weight: 0.7, covers: covers((a, b) => inside(label, a, b)) }] : []),
     ]
   })
   const moon: Target = { href: ELSEWHERE, weight: 0.5, covers: (column, row) => Math.hypot(column * CELL - HALF, row * CELL - HALF) < 50 }
