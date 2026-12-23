@@ -118,6 +118,15 @@ export async function guildRepos(): Promise<string[]> {
   return repos.filter((repo) => !repo.isFork).map((repo) => repo.nameWithOwner)
 }
 
+/** My own public repositories, newest first. Forks and archived ones are left out. */
+export async function myRepos(): Promise<string[]> {
+  type Repo = { nameWithOwner: string; isFork: boolean; isArchived: boolean }
+  const repos = await paginate(async (after) => (await graphql<{ user: { repositories: Page<Repo> } }>(
+    `query($login: String!, $after: String) { user(login: $login) { repositories(first: 100, after: $after, privacy: PUBLIC, ownerAffiliations: OWNER, orderBy: { field: CREATED_AT, direction: DESC }) {
+      pageInfo { hasNextPage endCursor } nodes { nameWithOwner isFork isArchived } } } }`, { login: LOGIN, after })).user.repositories)
+  return repos.filter((repo) => !repo.isFork && !repo.isArchived).map((repo) => repo.nameWithOwner)
+}
+
 /** How many commits I made on the default branch, merges excluded. Undefined when the token cannot see the repository or its contents. */
 export async function myCommits(repo: string, id: string): Promise<number | undefined> {
   type Node = { parents: { totalCount: number } }

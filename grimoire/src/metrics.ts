@@ -1,5 +1,5 @@
-import { DRAGONS, PROJECTS, TIME_ZONE } from "../config.ts"
-import { contributions, type Guild, guildRepos, lastTouched, mergedPulls, myCommits, myId, pool } from "./github.ts"
+import { DRAGONS, IGNORED, LOGIN, PROJECTS, TIME_ZONE } from "../config.ts"
+import { contributions, type Guild, guildRepos, lastTouched, mergedPulls, myCommits, myId, myRepos, pool } from "./github.ts"
 
 export type Metrics = {
   /** Milan's date of the count, YYYY-MM-DD. */
@@ -9,8 +9,10 @@ export type Metrics = {
   /** Commits in the repositories of the dragons, which are private. */
   sealed: Record<string, number>
   guild: Guild[]
-  /** The day of my last commit in the public repositories of the circle. */
+  /** The day of my last commit in the public repositories of the cards. */
   touched: Record<string, string>
+  /** My public repositories that config.ts does not know, newest first. */
+  fresh: string[]
 }
 
 const clock = new Intl.DateTimeFormat("en-CA", {
@@ -38,25 +40,27 @@ export async function count(previous?: Metrics): Promise<Metrics> {
   // Written in the order of config.ts, so the same numbers always make the same file.
   named.forEach((repo, i) => { if (counts[i] !== undefined) sealed[repo] = counts[i] })
 
-  const open = PROJECTS.flatMap(({ href }) => repoOf(href) ?? [])
+  const known = PROJECTS.flatMap(({ href }) => repoOf(href) ?? [])
+  const fresh = newcomers(await myRepos(), known)
+  const open = [...known, ...fresh]
   const dates = await lastTouched(open, me)
   const touched = Object.fromEntries(open.flatMap((repo) => (dates[repo] ? [[repo, local(dates[repo])]] : [])))
 
   const guild = await pool(await guildRepos(), 3, mergedPulls)
-  return { today: local(new Date()), days: await contributions(previous?.days), sealed, touched, guild: guild.sort((a, b) => b.mine - a.mine || a.repo.localeCompare(b.repo)) }
+  return { today: local(new Date()), days: await contributions(previous?.days), sealed, touched, fresh, guild: guild.sort((a, b) => b.mine - a.mine || a.repo.localeCompare(b.repo)) }
 }
 
 /** The repository behind a link, when it is one. */
 export const repoOf = (href?: string) => href?.match(/^https:\/\/github\.com\/([^/]+\/[^/?]+)$/)?.[1]
 
-export type Mood = "awake" | "calm" | "asleep"
-
-/** Awake for two weeks after my last commit, asleep after three months. Without a date, like the private projects, always calm. */
-export function moodOf({ touched, today }: Pick<Metrics, "touched" | "today">, href?: string): Mood {
-  const last = touched[repoOf(href) ?? ""]
-  if (!last) return "calm"
-  return last >= addDays(today, -14) ? "awake" : last < addDays(today, -90) ? "asleep" : "calm"
+/** The new ones, a handful at most: there are 22 major arcana and most are taken. */
+export function newcomers(repos: string[], known: string[]): string[] {
+  const elsewhere = new Set([...known, ...DRAGONS.map(({ repo }) => repo), ...IGNORED.map((name) => `${LOGIN}/${name}`)].map((repo) => repo.toLowerCase()))
+  return repos.filter((repo) => !elsewhere.has(repo.toLowerCase())).slice(0, 7)
 }
+
+/** For two weeks after my last commit. Never for the private projects, which have no date. */
+export const awake = ({ touched, today }: Pick<Metrics, "touched" | "today">, href?: string) => (touched[repoOf(href) ?? ""] ?? "") >= addDays(today, -14)
 
 export const total = (values: number[]) => values.reduce((sum, value) => sum + value, 0)
 
@@ -68,11 +72,4 @@ export function lastYear({ days, today }: Pick<Metrics, "days" | "today">): Day[
     const day = addDays(today, index - 364)
     return { day, count: days[day] ?? 0 }
   })
-}
-
-/** The jump that draws an n-pointed star in one stroke, short enough to leave the middle free. Below seven points it is a plain polygon. */
-export function starStep(points: number): number {
-  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
-  for (let step = Math.ceil(points / 2) - 1; step > 1; step--) if (step <= points * 0.29 && gcd(points, step) === 1) return step
-  return 1
 }

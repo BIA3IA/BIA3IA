@@ -107,9 +107,6 @@ function eye(id: DragonId, burning: boolean): string {
     + `<rect ${FRAME} fill="url(#${id}-v)"/></g>`
 }
 
-/** The colour of its eye. */
-export const eyeColor = (id: DragonId) => LOOKS[id].iris[1]
-
 const CSS = DRAGONS.map((_, i) => `.d${i} .lid{animation-delay:${2 + i * 2.7}s}.d${i} .look{animation-delay:${i * -3.1}s}`).join("")
   + `.lid{transform:translateY(-112px);animation:blink 9s linear infinite}@keyframes blink{0%,95%,100%{transform:translateY(-112px)}96.800%,97.600%{transform:translateY(0)}}`
   + `.look{animation:look 11s ease-in-out infinite}@keyframes look{0%,30%,100%{transform:translateX(0)}36%,52%{transform:translateX(13px)}60%,82%{transform:translateX(-12px)}}`

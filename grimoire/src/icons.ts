@@ -1,6 +1,6 @@
 import { n } from "./svg.ts"
 
-/** How a drawing can move, and the lines between the runes with `pulse`: it always leaves from its normal look and comes back to it. */
+/** How a drawing or a piece of a card can move: it always leaves from its normal look and comes back to it. */
 const MOTIONS = {
   full: "to{transform:rotate(360deg)}",
   tilt: "20%,60%{transform:rotate(-11deg)}40%,80%{transform:rotate(11deg)}",
@@ -16,8 +16,22 @@ const MOTIONS = {
   flicker: "20%,50%{opacity:.25}30%,60%{opacity:1}",
   grow: "35%{transform:scaleY(.35)}70%{transform:scaleY(1.080)}",
   fill: "35%{transform:scaleX(0)}85%{transform:none}",
-  pulse: "40%{stroke-width:3.4px;stroke-opacity:1}",
   write: "from,85%,to{stroke-dasharray:1 1;stroke-dashoffset:0}35%{stroke-dasharray:1 1;stroke-dashoffset:-1}35.010%{stroke-dasharray:1 1;stroke-dashoffset:1}",
+  lift: "30%,65%{transform:translateY(-5px)}",
+  shine: "from{transform:translateX(0) skewX(-14deg)}50%,to{transform:translateX(240px) skewX(-14deg)}",
+  wheel: "to{transform:rotate(var(--by))}",
+  spark: "50%{transform:scale(.15) rotate(90deg)}",
+  sway: "33%{transform:translateX(-5px)}67%{transform:translateX(5px)}",
+  rock: "33%{transform:rotate(-14deg)}67%{transform:rotate(12deg)}",
+  rise: "50%{transform:translateY(-6px)}",
+  burn: "17%,50%,83%{transform:scaleY(1.280)}33%,67%{transform:scaleY(.82)}",
+  bolt: "12%,33%,58%{opacity:1}6%,21%,46%{opacity:.1}",
+  sea: "to{transform:translateX(var(--by))}",
+  swing: "20%{transform:rotate(11deg)}44%{transform:rotate(-9deg)}68%{transform:rotate(6deg)}88%{transform:rotate(-3deg)}",
+  bounce: "42%{transform:translateY(-4px) scale(1.350)}",
+  glint: "50%{opacity:1;transform:rotate(45deg)}from,to{opacity:0;transform:scale(.2)}",
+  face: "12%{transform:scaleX(0) skewY(-7deg);animation-timing-function:step-end}88%{transform:scaleX(0) skewY(7deg);animation-timing-function:ease-out}",
+  back: "from,12%{transform:scaleX(0) skewY(7deg);animation-timing-function:ease-out}25%,75%{transform:none;animation-timing-function:ease-in}88%,to{transform:scaleX(0) skewY(-7deg)}",
 }
 
 /** A path that stays still, or one that moves: how, around which point, and what. */
@@ -54,11 +68,15 @@ const ICONS: Record<string, Part[]> = {
   window: ["M-21-16H21V17H-21ZM-21-9H21M-17-12.500V-12.300M-12-12.500V-12.300", ["tilt", "4 4", "M4-5C-6-6-10 10 2 13C8 14 12 10 12 7C4 10-1 2 4-5Z"]],
 }
 
+/** Something that moves around `origin` after `wait` seconds. `by` is how far, for the movements that ask for it. */
+export const moving = (motion: keyof typeof MOTIONS, origin: string, wait: number, inner: string, { by, seconds = 2.9 }: { by?: string; seconds?: number } = {}) =>
+  `<g class="alive ${motion}" style="transform-origin:${origin};--wait:${n(wait)}s;animation-duration:${seconds}s${by ? `;--by:${by}` : ""}">${inner}</g>`
+
 export const hasIcon = (name: string) => name in ICONS
 
 /** Seconds a movement lasts, seconds from one to the next, and how many before everything rests for good. */
 const MOVE = 2.4
-export const EVERY = 12
+const EVERY = 12
 const TIMES = 25
 
 /**
@@ -74,7 +92,7 @@ export function motionCss(body: string): string {
 }
 
 /** `wait` is when it starts moving, in seconds. Without it the drawing is still. */
-export function icon(name: string, size: number, own = false, wait?: number): string {
+export function icon(name: string, size: number, wait?: number): string {
   const scale = size / 48
   const parts = ICONS[name].map((part) => {
     if (typeof part === "string") return `<path d="${part}"/>`
@@ -82,22 +100,5 @@ export function icon(name: string, size: number, own = false, wait?: number): st
     const alive = wait === undefined ? "" : ` class="alive ${motion}" style="transform-origin:${origin.split(" ").map((value) => `${value}px`).join(" ")}"${motion === "write" ? ' pathLength="1"' : ""}`
     return `<path${alive} d="${path}"/>`
   }).join("")
-  return `<g class="${own ? "s-own" : "s-ink"}" transform="scale(${n(scale)})"${wait === undefined ? "" : ` style="--wait:${n(wait)}s"`} stroke-width="${n(1.5 / scale)}" stroke-linecap="round" stroke-linejoin="round">${parts}</g>`
-}
-
-/**
- * The rims turn like cogs while the runes appear, one ring of the circle against the next: a whole turn when I am
- * working on the project, not at all when I left it. Then they stop, and only the drawings inside go on.
- */
-export const RUNE_CSS = `.cog{animation:cog 1.500s ease-out backwards}.quick .cog{animation:spin 2.500s ease-out backwards}.asleep .cog{animation:none}.drawing,.cog,.quick .cog{animation-delay:inherit}.against{--way:-1}.asleep .drawing{opacity:.8}.s-own{stroke:currentColor;fill:none}@keyframes cog{from{transform:rotate(calc(-120deg*var(--way,1)))}}@keyframes spin{from{transform:rotate(calc(-360deg*var(--way,1)))}}`
-
-/** A small magic circle with a project inside, in the text colour of whatever holds it. `own` colours the drawing too. */
-export function rune(x: number, y: number, radius: number, name: string, own = false, back = false, wait?: number): string {
-  const ticks = Array.from({ length: 24 }, (_, i) => {
-    const angle = (i / 24) * Math.PI * 2
-    const at = (r: number) => `${n(Math.cos(angle) * r)} ${n(Math.sin(angle) * r)}`
-    return `M${at(radius - 5)}L${at(radius)}`
-  }).join("")
-  return `<g class="drawing" transform="translate(${n(x)} ${n(y)})"><circle class="s-own" r="${n(radius)}" stroke-width="1.3"/><circle class="s-own" r="${n(radius - 5)}" stroke-width=".6"/>`
-    + `<path class="s-own cog${back ? " against" : ""}" stroke-width="1" d="${ticks}"/>${icon(name, radius * 1.08, own, wait)}</g>`
+  return `<g class="s-ink" transform="scale(${n(scale)})"${wait === undefined ? "" : ` style="--wait:${n(wait)}s"`} stroke-width="${n(1.5 / scale)}" stroke-linecap="round" stroke-linejoin="round">${parts}</g>`
 }
