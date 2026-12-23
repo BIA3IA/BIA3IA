@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { afterEach, mock, test } from "node:test"
 
 process.env.GITHUB_TOKEN = "test"
-delete process.env.GRIMOIRE_TOKEN
+delete process.env.LAIR_TOKEN
 const { BOTTLES, DRAGONS, IGNORED, LOGIN, PROJECTS } = await import("../config.ts")
 const { awake, count, lastYear, local, newcomers, repoOf } = await import("../src/metrics.ts")
 const { contributions, lastTouched, readSquares } = await import("../src/github.ts")
@@ -303,6 +303,6 @@ test("everything can be drawn from an empty history", () => {
 
 test("every picture in the README exists", () => {
   const metrics = { ...EMPTY, guild: GUILD }
-  const used = [...writeReadme(metrics).matchAll(/\.\/grimoire\/out\/([\w-]+\.svg)/g)].map((match) => match[1])
+  const used = [...writeReadme(metrics).matchAll(/\.\/lair\/out\/([\w-]+\.svg)/g)].map((match) => match[1])
   assert.deepEqual([...new Set(used)].sort(), [...files(metrics).keys()].sort())
 })
