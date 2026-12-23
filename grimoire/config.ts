@@ -67,6 +67,7 @@ export const GROUPS: Group[] = [
   {
     name: "For Tommi", family: "tommi", ring: 3, projects: [
       { name: "tommi.exe", icon: "console" },
+      { name: "tommi.txt", icon: "typewriter", href: "https://bia3ia.github.io/tommi-txt/" },
     ],
   },
 ]
