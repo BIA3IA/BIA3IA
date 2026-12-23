@@ -73,10 +73,13 @@ export const moving = (motion: keyof typeof MOTIONS, origin: string, wait: numbe
 
 export const hasIcon = (name: string) => name in ICONS
 
-/** Seconds a movement lasts, seconds from one to the next, and how many before everything rests for good. */
+/**
+ * Seconds a movement lasts, seconds from one to the next, and how many before everything rests for good. With a card
+ * starting every second, the round must be longer than the cards are many, or the first start again before the last.
+ */
 const MOVE = 2.4
-const EVERY = 28
-const TIMES = 11
+const EVERY = 34
+const TIMES = 9
 
 /**
  * The rules for the movements used in a picture. They are many short animations and not an endless one: between two of

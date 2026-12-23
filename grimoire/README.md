@@ -55,9 +55,10 @@ night, on a light page too.
 The names on the cards are drawn as shapes taken from [fonts/glyphs.json](./fonts/glyphs.json). Thirty pictures with
 their own copy of the font would weigh much more.
 
-The cards take turns to move, one after the other a second apart, each for a few seconds out of twenty-eight, and after
-five minutes they rest. The lights around the recent cards move with their card and stay lit in between. Only the
-dragons, the potions and Ryuk never stop. Whoever asked their system for less motion gets everything still.
+The cards take turns to move, one after the other a second apart, each for a few seconds out of thirty-four, and after
+five minutes they rest. The lights around the recent cards move with their card and stay lit in between. The sky, the
+potions and the scroll above them, Ryuk and the cave never stop. Whoever asked their system for less motion gets
+everything still.
 
 A picture is drawn again from scratch at every frame while anything in it moves, so what makes the page slow is how many
 pictures move together. That is why nothing on a card may be endless.

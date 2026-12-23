@@ -164,12 +164,15 @@ test("cards turn over by chance, never twice at once, and in the end they rest",
 
 test("few cards move at the same time, and nothing on a card is endless", () => {
   const touched = Object.fromEntries(PROJECTS.flatMap(({ href }) => repoOf(href) ?? []).map((repo) => [repo, EMPTY.today]))
-  const cards = [...files({ ...EMPTY, touched })].filter(([name]) => name.startsWith("card-") && !name.endsWith("-phone.svg")).map(([, svg]) => svg).filter((svg) => svg.includes("alive"))
-  assert.equal(cards.length, PROJECTS.length)
-  const spans = cards.map((svg) => {
+  const fresh = Array.from({ length: 7 }, (_, i) => `me/new-${i}`)
+  const cards = [...files({ ...EMPTY, touched, fresh })].filter(([name]) => name.startsWith("card-") && !name.endsWith("-phone.svg")).map(([, svg]) => svg).filter((svg) => svg.includes("alive"))
+  assert.equal(cards.length, PROJECTS.length + fresh.length)
+  const spans = cards.flatMap((svg) => {
     assert.doesNotMatch(svg, /infinite/)
     const starts = [...svg.matchAll(/--wait:([\d.]+)s/g)].map(([, wait]) => +wait)
-    return [Math.min(...starts), Math.max(...starts) + 3.5]
+    const rounds = [...svg.matchAll(/calc\(var\(--wait\) \+ (\d+)s\)/g)].map(([, later]) => +later)
+    assert.ok(rounds.length > 1)
+    return rounds.map((later) => [Math.min(...starts) + later, Math.max(...starts) + later + 3.5])
   })
   for (const [at] of spans) assert.ok(spans.filter(([from, to]) => from <= at && at < to).length <= 6, `too many at ${at}s`)
 })
