@@ -26,7 +26,7 @@ export const GROUPS: { name: string; ring: 1 | 2 | 3; projects: Project[] }[] = 
       { name: "Best Bike Paths", icon: "bike", href: "https://github.com/BIA3IA/Software-Engineering-2" },
       { name: "Codex Naturalis", icon: "cards", href: "https://github.com/Elylo15/Prova-Finale-di-ingegneria-del-Software" },
       { name: "Testbench Generator", icon: "wave", href: "https://github.com/BIA3IA/TestBench-Generator" },
-      { name: "Cosa accettiamo?", icon: "cookie", href: "https://github.com/viganogabriele/progetto-fhci" },
+      { name: "MyChoice", icon: "cookie", href: "https://github.com/viganogabriele/progetto-fhci" },
       { name: "EchoQuest", icon: "gamepad", href: "https://github.com/toto04/echoquest" },
     ],
   },

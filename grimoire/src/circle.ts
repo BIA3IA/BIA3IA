@@ -8,7 +8,7 @@ import { type Format, measure, n, paragraph, type Picture, text, thousands, wrap
 import { COLUMNS, cut, type Target, type Tile } from "./tiles.ts"
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-const WORDS = "I'm Bianca. I build small things for my friends, bigger ones for my student association, and too many of both after midnight."
+const WORDS = "I build small things for my friends, bigger ones for my student association, and too many of both after midnight."
 
 type Spell = Project & { tint?: string }
 const MACHINES = { name: "Dragons", ring: 1, projects: DRAGONS.map(({ id, repo }): Spell => ({ name: repo.split("/")[1], icon: "eye", tint: eyeColor(id) })) }
@@ -40,7 +40,7 @@ const facts = (metrics: Metrics): [string, string][] => [
 ]
 
 export const describeCircle = (metrics: Metrics) =>
-  `Maga Bianca. ${WORDS} ${facts(metrics).map((fact) => fact.join(" ")).join(", ")}. A magic circle with my projects in it, a dial of my year around them, tonight's moon in the middle and a cat walking on top of it: `
+  `${WORDS} ${facts(metrics).map((fact) => fact.join(" ")).join(", ")}. A magic circle with my projects in it, a dial of my year around them, tonight's moon in the middle and a cat walking on top of it: `
   + `${CIRCLE.flatMap((group) => group.projects).map((project) => plain(project.name)).join(", ")}.`
 
 const polar = (turn: number, radius: number) => [Math.cos((turn - 0.25) * Math.PI * 2) * radius, Math.sin((turn - 0.25) * Math.PI * 2) * radius]
@@ -144,7 +144,7 @@ export function drawTile(metrics: Metrics, { phone, width }: Format, tile: Tile)
 
 /** My name, the top of the circle and the cat, who stays here because it could not walk from one picture to another. */
 export function drawTop(metrics: Metrics, { phone, width }: Format): Picture {
-  const title = text(phone ? -2 : -4, phone ? 48 : 84, "Maga Bianca", { size: phone ? 62 : 104, face: "h" })
+  const title = text(phone ? -2 : -4, phone ? 48 : 84, "Bianca", { size: phone ? 62 : 104, face: "h" })
   const words = paragraph(0, phone ? 86 : 132, phone ? width : 500, WORDS, { size: 18, color: "muted" }, 24)
   const numbers = facts(metrics).map(([value, label], i) => {
     const x = phone ? i * 178 : 556
