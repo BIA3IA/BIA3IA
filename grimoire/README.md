@@ -83,7 +83,8 @@ and the hand, turned in space like real ones and then flattened: [src/wings.ts](
 A new dragon needs a line in [config.ts](./config.ts), its colours and a seed in [src/dragons.ts](./src/dragons.ts),
 its colours, horns and round in [src/wings.ts](./src/wings.ts), and then `node grimoire/bake.ts` once. That makes the
 bitmap of its scales, which are too many to draw as shapes, and it needs `rsvg-convert` and ImageMagick. The face of
-the moon is a bitmap for the same reason, made by the same script.
+the moon is a bitmap for the same reason, made by the same script. On a desktop the cave has room for three, so a
+fourth also needs narrower eyes (`WIDE`).
 
 ## Fonts
 
