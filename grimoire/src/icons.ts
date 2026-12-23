@@ -21,23 +21,30 @@ const ICONS: Record<string, string> = {
   cookie: "M3-19A19 19 0 1 0 19 3C15 5 11 3 11-1C6 1 1-4 4-9C0-11 0-16 3-19ZM-7-8V-7.700M-11 3V3.300M-2 5V5.300M-5 13V13.300M7 11V11.300M13-14V-13.700M18-8V-7.700",
   console: "M-13-21H13V21H-13ZM-9-17H9V0H-9ZM-6 5V13M-10 9H-2M5 11V11.300M9 7V7.300M-5-5V-9L-3-7H1L3-9V-5C3-2-5-2-5-5",
   mic: "M-7-14C-7-23 7-23 7-14V0C7 9-7 9-7 0ZM-13-2C-13 17 13 17 13-2M0 12V20M-8 20H8M-7-12H-2M-7-6H-2M-19-9V3M19-9V3",
+  receipt: "M-13-21L-9-18L-4-21L0-18L4-21L9-18L13-21V21L9 18L4 21L0 18L-4 21L-9 18L-13 21ZM-8-10H2M7-10H8M-8-3H0M7-3H8M-8 4H3M7 4H8M-8 11H8",
+  lamp: "M-7-20H7L14-3H-14ZM0-3V19M-9 19H9M7-3V5",
+  boat: "M-19 9H19C17 15 13 18 8 18H-8C-13 18-17 15-19 9ZM-1 9V-21M-1-19C8-13 13-4 14 4H-1M-5-13C-6-6-10 0-15 4H-5Z",
+  eye: "M-22 0C-13-14 13-14 22 0C13 14-13 14-22 0ZM11 0A11 10.500 0 1 1-11 0A11 10.500 0 1 1 11 0M0-10C3-4 3 4 0 10C-3 4-3-4 0-10Z",
   window: "M-21-16H21V17H-21ZM-21-9H21M-17-12.500V-12.300M-12-12.500V-12.300M4-5C-6-6-10 10 2 13C8 14 12 10 12 7C4 10-1 2 4-5Z",
 }
 
 export const hasIcon = (name: string) => name in ICONS
 
-export function icon(name: string, size: number, color = "s-ink"): string {
+export function icon(name: string, size: number, tint?: string): string {
   const scale = size / 48
-  return `<path class="${color}" transform="scale(${n(scale)})" stroke-width="${n(1.5 / scale)}" stroke-linecap="round" stroke-linejoin="round" d="${ICONS[name]}"/>`
+  return `<path class="s-ink"${tint ? ` style="stroke:${tint}"` : ""} transform="scale(${n(scale)})" stroke-width="${n(1.5 / scale)}" stroke-linecap="round" stroke-linejoin="round" d="${ICONS[name]}"/>`
 }
 
+/** The rims turn like cogs, one ring of the circle against the next. Every tick is like the others, so a rune cut in two still matches. */
+export const RUNE_CSS = `.cog{animation:cog 48s linear infinite}.against{animation-direction:reverse}@keyframes cog{to{transform:rotate(360deg)}}`
+
 /** A small magic circle with a project inside. */
-export function rune(x: number, y: number, radius: number, name: string): string {
+export function rune(x: number, y: number, radius: number, name: string, tint?: string, back = false): string {
   const ticks = Array.from({ length: 24 }, (_, i) => {
     const angle = (i / 24) * Math.PI * 2
     const at = (r: number) => `${n(Math.cos(angle) * r)} ${n(Math.sin(angle) * r)}`
-    return `M${at(radius - 3.5)}L${at(radius)}`
+    return `M${at(radius - 5)}L${at(radius)}`
   }).join("")
-  return `<g transform="translate(${n(x)} ${n(y)})"><circle class="s-violet" r="${n(radius)}" stroke-width="1.3"/><circle class="s-violet" r="${n(radius - 3.5)}" stroke-width=".6"/>`
-    + `<path class="s-violet" stroke-width=".7" d="${ticks}"/>${icon(name, radius * 1.13)}</g>`
+  return `<g transform="translate(${n(x)} ${n(y)})"><circle class="s-violet" r="${n(radius)}" stroke-width="1.3"/><circle class="s-violet" r="${n(radius - 5)}" stroke-width=".6"/>`
+    + `<path class="s-violet cog${back ? " against" : ""}" stroke-width="1" d="${ticks}"/>${icon(name, radius * 1.08, tint)}</g>`
 }

@@ -28,16 +28,33 @@ export function litPath(radius: number, { lit, waxing }: Phase): string {
   return `M0-${r}A${r} ${r} 0 0 ${side} 0 ${r}A${bulge} ${r} 0 0 ${lit > 0.5 ? side : 1 - side} 0-${r}Z`
 }
 
-/** The seas you can see with the naked eye, on a disc of radius 100. */
-const SEAS = "M-52-38C-40-62-10-62-4-42C0-26-16-12-34-12C-50-12-60-22-52-38ZM6-40C16-54 36-48 36-32C36-20 20-14 10-20C2-26 0-32 6-40ZM30-14C44-22 60-12 56 4C52 16 36 14 28 6C22-2 22-10 30-14ZM62-34C70-42 80-34 78-26C74-18 64-18 60-24ZM-84-6C-76-20-58-10-50 2C-42 16-48 34-60 34C-76 32-90 12-84-6ZM-34 30C-24 22-8 28-10 40C-14 52-32 52-38 44ZM56 18C66 14 74 22 70 32C64 38 54 32 54 26Z"
+/** The seas you can see with the naked eye, on a disc of radius 100: the western ones are all one, the eastern ones hold hands. */
+const SEAS = "M-28-62C-10-66 4-52 2-38C0-24-14-16-28-18C-34-10-40-2-36 8C-28 14-14 12-10 20C-10 30-22 30-28 28C-26 38-32 48-42 46C-52 44-54 34-52 26C-66 24-78 8-78-8C-78-24-66-36-58-42C-52-54-40-60-28-62ZM14-48C26-54 38-46 38-34C38-28 36-24 32-21C44-24 58-16 58-4C58 0 56 3 54 6C64 6 72 16 70 28C68 38 58 38 54 28C52 22 50 16 48 12C50 20 48 32 40 32C32 32 28 24 32 14C22 14 14 6 16-6C16-12 18-16 20-19C10-22 4-30 6-38C7-43 10-46 14-48ZM66-40C74-44 82-36 80-27C78-20 68-20 64-27C62-32 62-37 66-40ZM-44-76C-24-84 10-82 32-74C12-76-20-77-44-72Z"
 
-/** A moon with its seas, for when it is drawn large. */
-export function largeMoon(x: number, y: number, radius: number, phase: Phase): string {
-  return `${moon(x, y, radius, phase)}<g transform="translate(${n(x)} ${n(y)})"><clipPath id="lit"><path d="${litPath(radius, phase)}"/></clipPath>`
-    + `<g clip-path="url(#lit)"><path class="night" opacity=".17" transform="scale(${n(radius / 100)})" d="${SEAS}"/></g></g>`
-}
+/** Bright young craters with their rays, then the many old ones: where they are, how large, on the same disc. */
+const YOUNG = [[-14, 64, 5, 46], [-26, -4, 4, 22], [-52, -8, 3, 13], [34, -56, 2.5, 11]]
+const OLD = [[8, 44, 6], [24, 58, 7], [-2, 78, 5], [30, 36, 5], [-30, 74, 4], [14, 24, 4], [2, 10, 5], [40, 72, 4], [-46, 58, 4], [4, 60, 4], [52, 48, 4], [12, -74, 5], [-20, -78, 4], [-12, -66, 3], [48, -58, 4], [78, 2, 4], [74, 40, 3], [-84, 26, 3], [20, 84, 3], [-8, 36, 3], [62, 60, 3], [36, 18, 3]]
 
-export function moon(x: number, y: number, radius: number, phase: Phase): string {
-  return `<g transform="translate(${n(x)} ${n(y)})"><circle class="night" r="${n(radius)}"/>`
-    + `<path class="moon" d="${litPath(radius, phase)}"/><circle class="s-line" r="${n(radius)}" stroke-width="${radius > 20 ? 1 : 0.7}"/></g>`
+const rays = YOUNG.map(([x, y, , reach]) => Array.from({ length: 11 }, (_, i) => {
+  const angle = i * 2.4
+  const length = reach * (0.55 + ((i * 7) % 11) / 22)
+  return `M${x} ${y}L${n(x + Math.cos(angle) * length)} ${n(y + Math.sin(angle) * length)}`
+}).join("")).join("")
+const dots = (list: number[][], shift: number) => list.map(([x, y, r]) => `M${n(x - r + shift)} ${n(y + shift)}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0-${r * 2} 0`).join("")
+
+/** The face of the moon, once for all the moons of a picture. It has the same colours by day and by night, like the real one. */
+export const MOON_DEFS = `<defs><radialGradient id="ground" cx=".42" cy=".38" r=".68"><stop offset="0" stop-color="#fffaf0"/><stop offset=".6" stop-color="#e9e0dc"/><stop offset="1" stop-color="#b3a5b8"/></radialGradient>`
+  + `<radialGradient id="halo"><stop offset=".78" stop-color="#b796e2" stop-opacity=".5"/><stop offset="1" stop-color="#b796e2" stop-opacity="0"/></radialGradient>`
+  + `<filter id="shore" x="-.2" y="-.2" width="1.4" height="1.4"><feTurbulence type="fractalNoise" baseFrequency=".055" numOctaves="4" seed="7"/><feDisplacementMap in="SourceGraphic" scale="17" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="1.300"/></filter>`
+  + `<filter id="dust" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="5" seed="3"/><feColorMatrix values="0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .38 2.6 0 0 0 -1.15"/></filter><filter id="dusk" x="-.3" y="-.3" width="1.6" height="1.6"><feGaussianBlur stdDeviation="4"/></filter>`
+  + `<clipPath id="disc"><circle r="100"/></clipPath><g id="face" clip-path="url(#disc)"><circle r="100" fill="url(#ground)"/>`
+  + `<path fill="#6f6484" opacity=".66" filter="url(#shore)" d="${SEAS}"/><rect x="-100" y="-100" width="200" height="200" opacity=".55" filter="url(#dust)"/><path fill="none" stroke="#fffdf6" stroke-width="1.300" stroke-linecap="round" opacity=".4" d="${rays}"/>`
+  + `<path fill="#6f6484" opacity=".4" d="${dots(OLD, 0)}"/><path fill="#f6efe8" opacity=".45" d="${dots(OLD, 1.4)}"/><path fill="#fffdf6" opacity=".85" d="${dots(YOUNG, 0)}"/></g></defs>`
+
+/** A moon with its seas. The dark part is never quite black: the Earth lights it too. `id` is its own in the picture. */
+export function moon(x: number, y: number, radius: number, phase: Phase, id: string): string {
+  return `<g transform="translate(${n(x)} ${n(y)}) scale(${n(radius / 100)})"><circle r="122" fill="url(#halo)" opacity="${n(0.25 + phase.lit * 0.75)}"/>`
+    + `<circle r="100" fill="#1d1729"/><use href="#face" opacity=".13"/>`
+    + `<mask id="${id}" maskUnits="userSpaceOnUse" x="-120" y="-120" width="240" height="240"><path fill="#fff" filter="url(#dusk)" d="${litPath(104, phase)}"/></mask>`
+    + `<g mask="url(#${id})"><use href="#face"/></g></g>`
 }
