@@ -128,7 +128,8 @@ const REST = 300
 
 /** The moments a card turns over, by chance but always the same for the same `seed`. */
 export function turns(seed: number): number[] {
-  const random = randomFrom(seed * 7919)
+  // Cubed, or cards next to each other would turn one after the other like a wave.
+  const random = randomFrom(seed ** 3 * 7919)
   random()
   const moments: number[] = []
   for (let at = 3 + random() * 32; at < REST; at += TURN + 17 + random() * 30) moments.push(at)

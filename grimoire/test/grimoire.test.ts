@@ -154,6 +154,8 @@ const LOCK = /d="M56 87a6/
 test("cards turn over by chance, never twice at once, and in the end they rest", () => {
   const all = PROJECTS.map((_, i) => turns(i + 1))
   assert.equal(new Set(all.map(String)).size, PROJECTS.length)
+  const steps = all.slice(1).map(([first], i) => Math.round(first - all[i][0]))
+  assert.ok(new Set(steps).size > steps.length / 2, "neighbours turn like a wave")
   for (const moments of all) {
     assert.ok(moments.length > 4 && moments[0] < 36 && moments.at(-1)! < 300)
     for (const [i, at] of moments.slice(1).entries()) assert.ok(at - moments[i] > 5)
@@ -171,6 +173,12 @@ test("every card turns over, and only the private ones have a lock", () => {
     assert.match(card, /class="turn".*class="back"/s, name + variant)
     assert.equal(LOCK.test(card), !href, name + variant)
   }
+})
+
+test("only the cards with new commits have lights along the edge", () => {
+  const project = PROJECTS.find(({ href }) => repoOf(href))!
+  const drawn = files({ ...EMPTY, touched: { [repoOf(project.href)!]: EMPTY.today } })
+  for (const { name } of PROJECTS) assert.equal(drawn.get(`card-${slug(name)}.svg`)!.includes('class="chase"'), name === project.name, name)
 })
 
 test("the pictures fill every row, and no row is too low for GitHub", () => {

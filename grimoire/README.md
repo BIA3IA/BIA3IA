@@ -56,12 +56,13 @@ The names on the cards are drawn as shapes taken from [fonts/glyphs.json](./font
 their own copy of the font would weigh much more.
 
 The cards take turns to move, a few seconds out of twelve, and after five minutes they rest. The magician, the
-dragons, the potions and Ryuk never stop. Whoever asked their system for less motion gets everything still.
+dragons, the potions, Ryuk and the lights around the recent cards never stop. Whoever asked their system for less
+motion gets everything still.
 
 ## Ryuk
 
-He is my cat. He looks at you, looks at the vial, gives it two pats, looks at you again and pushes it off the shelf. A
-bit of smoke puts it back, and after 24 seconds he starts again. [src/ryuk.ts](./src/ryuk.ts) has his timetable.
+He is my cat. He looks at you, looks at the vial, gives it two pats, looks at you again and pushes it off the shelf. It
+floats back up whole, and after 24 seconds he starts again. [src/ryuk.ts](./src/ryuk.ts) has his timetable.
 
 ## What is counted
 
