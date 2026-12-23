@@ -12,33 +12,45 @@ export type Project = {
   href?: string
 }
 
+/** The colours of the circle, in src/svg.ts. The runes of one colour are joined by one star. */
+export type Family = "hackathon" | "poli" | "violet" | "tommi"
+
+type Group = {
+  name: string
+  family: Family
+  ring: 1 | 2 | 3
+  projects: Project[]
+}
+
 /** Everything in the magic circle, private projects included: of those only the name is shown. Ring 1 is the one around the moon. */
-export const GROUPS: { name: string; ring: 1 | 2 | 3; projects: Project[] }[] = [
+export const GROUPS: Group[] = [
   {
-    name: "Hackathons", ring: 1, projects: [
+    name: "Hackathons", family: "hackathon", ring: 1, projects: [
       { name: "Tesseract", icon: "tesseract", href: "https://github.com/viganogabriele/fastweb-ai-hack" },
       { name: "TicketBuddy", icon: "ticket", href: "https://github.com/viganogabriele/ai-service-desk-agent" },
       { name: "StudyQuest", icon: "book", href: "https://github.com/viganogabriele/gdg2026" },
     ],
   },
   {
-    name: "University", ring: 2, projects: [
+    name: "University", family: "poli", ring: 2, projects: [
       { name: "Best Bike Paths", icon: "bike", href: "https://github.com/BIA3IA/Software-Engineering-2" },
       { name: "Codex Naturalis", icon: "cards", href: "https://github.com/Elylo15/Prova-Finale-di-ingegneria-del-Software" },
       { name: "Testbench Generator", icon: "wave", href: "https://github.com/BIA3IA/TestBench-Generator" },
+      { name: "Prova di Reti", icon: "samples", href: "https://github.com/BIA3IA/Prova-Finale-di-Reti" },
+      { name: "Prova di API", icon: "hexagons", href: "https://github.com/BIA3IA/Prova-Finale-di-API" },
       { name: "MyChoice", icon: "cookie", href: "https://github.com/viganogabriele/progetto-fhci" },
       { name: "EchoQuest", icon: "gamepad", href: "https://github.com/toto04/echoquest" },
     ],
   },
   {
-    name: "Websites", ring: 2, projects: [
+    name: "Websites", family: "violet", ring: 3, projects: [
       { name: "My Website", icon: "window", href: "https://bia3ia.com" },
       { name: "Personal Design", icon: "lamp", href: "https://www.personaldesign71.com" },
       { name: "Residenza Clas Marina", icon: "boat", href: "https://residenzaclasmarina.com" },
     ],
   },
   {
-    name: "Because I wanted them", ring: 3, projects: [
+    name: "Because I wanted them", family: "violet", ring: 3, projects: [
       { name: "Boh, fame.", icon: "plate", href: "https://github.com/BIA3IA/boh-fame" },
       { name: "Hair Pin", icon: "pin", href: "https://github.com/BIA3IA/hair_pin" },
       { name: "Trajecta", icon: "path", href: "https://github.com/BIA3IA/trajecta" },
@@ -48,9 +60,13 @@ export const GROUPS: { name: string; ring: 1 | 2 | 3; projects: Project[] }[] = 
       { name: "Spendemon", icon: "coin", href: "https://github.com/BIA3IA/spendemon" },
       { name: "Decision Box", icon: "tomb", href: "https://github.com/BIA3IA/questionable_decision_box" },
       { name: "Very Normal Place", icon: "house", href: "https://github.com/BIA3IA/very-normal-place" },
-      { name: "tommi.exe", icon: "console" },
       { name: "BiancaBot", icon: "mic" },
       { name: "Storico prezzi", icon: "receipt" },
+    ],
+  },
+  {
+    name: "For Tommi", family: "tommi", ring: 3, projects: [
+      { name: "tommi.exe", icon: "console" },
     ],
   },
 ]

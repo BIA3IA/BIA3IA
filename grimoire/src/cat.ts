@@ -52,6 +52,9 @@ const SITTING = `<path class="tail low s-cat" stroke-width="4.600" stroke-lineca
 const SLEEPING = `<g class="breath"><path d="M24 74C13 67 16 51 32 46C48 41 64 47 74 59C80 66 84 74 80 74Z"/></g>`
   + `<g transform="translate(-7 43) rotate(4 90 20)">${HEAD}</g><path class="s-cat" stroke-width="5" stroke-linecap="round" d="M28 71.500C18 72.500 9 71 7 65C6 61 8 58 11 59"/>`
 
+/** The things it does, one at a time and always in the same place, for the guide. */
+export const POSES = { walks: WALKING, sits: SITTING, washes: SITTING, naps: SLEEPING }
+
 /** Paws on (x, y). */
 export function livingCat(x: number, y: number, scale: number): string {
   return `<g class="walk"><g class="turn"><g class="cat" transform="translate(${n(x)} ${n(y)}) scale(${scale}) translate(-58 -73.500)">`
