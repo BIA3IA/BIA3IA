@@ -1,4 +1,4 @@
-name: Rewrite the grimoire
+name: Redraw the lair
 
 on:
   schedule:
@@ -7,14 +7,14 @@ on:
   push:
     branches: [main]
     paths:
-      - "grimoire/**"
-      - "!grimoire/out/**"
-      - ".github/workflows/grimoire.yml"
+      - "lair/**"
+      - "!lair/out/**"
+      - ".github/workflows/lair.yml"
 
 permissions:
   contents: write
 
-concurrency: grimoire
+concurrency: lair
 
 jobs:
   rewrite:
@@ -27,18 +27,18 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: node --test grimoire/test/*.test.ts
-      - run: node grimoire/main.ts
+      - run: node --test lair/test/*.test.ts
+      - run: node lair/main.ts
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Optional: also reads the private repositories named in config.ts.
-          GRIMOIRE_TOKEN: ${{ secrets.GRIMOIRE_TOKEN }}
+          LAIR_TOKEN: ${{ secrets.LAIR_TOKEN }}
       - name: Commit if something changed
         run: |
-          git add README.md grimoire/out
+          git add README.md lair/out
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit --quiet --message "chore: rewrite the grimoire"
+          git commit --quiet --message "chore: redraw the lair"
           git pull --rebase --quiet
           git push --quiet

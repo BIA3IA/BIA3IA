@@ -15,7 +15,7 @@ export function pictures(metrics: Metrics): Tile[] {
     { name: "table", href: `${PROFILE}?tab=repositories`, alt: describeCards(metrics), shares: [100, 100], draw: drawTable },
     ...tiles(metrics),
     ...shelf(metrics),
-    { name: "dragons", href: `${PROFILE}/${LOGIN}/tree/main/grimoire#readme`, alt: describeDragons(metrics), shares: [100, 100], draw: (format) => drawDragons(metrics, format) },
+    { name: "dragons", href: `${PROFILE}/${LOGIN}/tree/main/lair#readme`, alt: describeDragons(metrics), shares: [100, 100], draw: (format) => drawDragons(metrics, format) },
   ]
 }
 
@@ -29,15 +29,15 @@ export function files(metrics: Metrics): Map<string, string> {
 /** The width of the phone source counts only on a phone, where fewer cards fit in a row. */
 function picture({ name, href, alt, shares: [desktop, phone] }: Tile): string {
   const width = phone === desktop ? "" : ` width="${phone}%"`
-  return `<a href="${href}"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/${name}-phone.svg"${width}>`
-    + `<img src="./grimoire/out/${name}.svg" width="${desktop}%" align="top" alt="${escape(alt)}"></picture></a>`
+  return `<a href="${href}"><picture><source media="(max-width: 640px)" srcset="./lair/out/${name}-phone.svg"${width}>`
+    + `<img src="./lair/out/${name}.svg" width="${desktop}%" align="top" alt="${escape(alt)}"></picture></a>`
 }
 
 export function writeReadme(metrics: Metrics): string {
-  return `<!-- Written by grimoire/main.ts. Edit grimoire/ instead: changes made here are overwritten twice a day. -->
+  return `<!-- Written by lair/main.ts. Edit lair/ instead: changes made here are overwritten twice a day. -->
 
 <p>${pictures(metrics).map(picture).join("")}</p>
 
-<sub>Redrawn twice a day from my git history. <a href="./grimoire#readme">How it works</a></sub>
+<sub>Redrawn twice a day from my git history. <a href="./lair#readme">How it works</a></sub>
 `
 }
