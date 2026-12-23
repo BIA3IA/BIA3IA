@@ -9,9 +9,9 @@ const { awake, count, lastYear, local, newcomers, repoOf } = await import("../sr
 const { contributions, lastTouched, readSquares } = await import("../src/github.ts")
 const { hasIcon, icon, motionCss } = await import("../src/icons.ts")
 const { isFull, moonOf } = await import("../src/moon.ts")
-const { deck, places } = await import("../src/cards.ts")
+const { deck, places, turns } = await import("../src/cards.ts")
 const { potions } = await import("../src/shelf.ts")
-const { files, sections, writeReadme } = await import("../src/readme.ts")
+const { files, pictures, writeReadme } = await import("../src/readme.ts")
 
 afterEach(() => mock.restoreAll())
 
@@ -131,7 +131,7 @@ test("the last commits are read in one go, and what cannot be seen is left out",
 })
 
 const cards = (metrics = EMPTY) => Object.values(deck(metrics)).flat()
-const tiles = (metrics = EMPTY) => sections(metrics).flat()
+const tiles = (metrics = EMPTY) => pictures(metrics)
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "")
 /** Six bottles, more or less full. */
 const GUILD = Array.from({ length: BOTTLES + 2 }, (_, i) => ({ repo: `PoliNetworkOrg/repo-${i}`, mine: 10 * (i + 1), total: 100 }))
@@ -148,36 +148,56 @@ test("every project has its own drawing and its own card, which opens it", () =>
   }
 })
 
+/** The keyhole on the back of a card. */
+const LOCK = /d="M56 87a6/
+
+test("cards turn over by chance, never twice at once, and in the end they rest", () => {
+  const all = PROJECTS.map((_, i) => turns(i + 1))
+  assert.equal(new Set(all.map(String)).size, PROJECTS.length)
+  const steps = all.slice(1).map(([first], i) => Math.round(first - all[i][0]))
+  assert.ok(new Set(steps).size > steps.length / 2, "neighbours turn like a wave")
+  for (const moments of all) {
+    assert.ok(moments.length > 4 && moments[0] < 36 && moments.at(-1)! < 300)
+    for (const [i, at] of moments.slice(1).entries()) assert.ok(at - moments[i] > 5)
+  }
+})
+
 test("the guide has the paragraph that private cards open", () => {
   assert.match(readFileSync(new URL("../README.md", import.meta.url), "utf8"), /^## Cards that turn over$/m)
 })
 
-test("only the private cards turn over", () => {
+test("every card turns over, and only the private ones have a lock", () => {
   const drawn = files(EMPTY)
   for (const { name, href } of PROJECTS) for (const variant of ["", "-phone"]) {
-    assert.equal(/class="alive back"/.test(drawn.get(`card-${slug(name)}${variant}.svg`)!), !href, name + variant)
+    const card = drawn.get(`card-${slug(name)}${variant}.svg`)!
+    assert.match(card, /class="turn".*class="back"/s, name + variant)
+    assert.equal(LOCK.test(card), !href, name + variant)
   }
+})
+
+test("only the cards with new commits have lights along the edge", () => {
+  const project = PROJECTS.find(({ href }) => repoOf(href))!
+  const drawn = files({ ...EMPTY, touched: { [repoOf(project.href)!]: EMPTY.today } })
+  for (const { name } of PROJECTS) assert.equal(drawn.get(`card-${slug(name)}.svg`)!.includes('class="chase"'), name === project.name, name)
 })
 
 test("the pictures fill every row, and no row is too low for GitHub", () => {
   for (const fresh of [[], ["me/one"], ["me/one", "me/two", "me/three", "me/four", "me/five", "me/six", "me/seven"]]) for (const phone of [false, true]) {
-    for (const section of sections({ ...EMPTY, fresh, guild: GUILD })) {
-      let filled = 0
-      let height = 0
-      for (const tile of section) {
-        const picture = tile.draw({ phone, width: phone ? 350 : 846 })
-        const share = tile.shares[phone ? 1 : 0]
-        const shown = (picture.height / picture.width) * share
-        if (filled === 0) height = shown
-        assert.ok(Math.abs(shown - height) < 0.02, `${tile.name} is as tall as its row`)
-        // A line of text is 24 px high, and a lower row would leave a gap under it.
-        assert.ok(picture.height >= 24, `${tile.name} is ${picture.height} high`)
-        filled += share
-        assert.ok(filled < 100.001, `${tile.name} goes to a new line`)
-        if (filled > 99.999) filled = 0
-      }
-      assert.equal(filled, 0, `${section[0].name}: the last row is not full`)
+    let filled = 0
+    let height = 0
+    for (const tile of pictures({ ...EMPTY, fresh, guild: GUILD })) {
+      const picture = tile.draw({ phone, width: phone ? 350 : 846 })
+      const share = tile.shares[phone ? 1 : 0]
+      const shown = (picture.height / picture.width) * share
+      if (filled === 0) height = shown
+      assert.ok(Math.abs(shown - height) < 0.02, `${tile.name} is as tall as its row`)
+      // A line of text is 24 px high, and a lower row would leave a gap under it.
+      assert.ok(picture.height >= 24, `${tile.name} is ${picture.height} high`)
+      filled += share
+      assert.ok(filled < 100.001, `${tile.name} goes to a new line`)
+      if (filled > 99.999) filled = 0
     }
+    assert.equal(filled, 0, "the last row is not full")
   }
 })
 
@@ -208,14 +228,14 @@ test("a new public repository gets a card by itself", () => {
   assert.equal(newcomers(Array.from({ length: 30 }, (_, i) => `me/${i}`), []).length, 7)
 })
 
-test("a repository that becomes private loses its link and turns over", async () => {
+test("a repository that becomes private loses its link and gets a lock", async () => {
   const project = PROJECTS.find(({ href }) => repoOf(href))!
   const repo = repoOf(project.href)!
   fakeGitHub({ sealedVisible: true, touched: Object.fromEntries(PROJECTS.flatMap(({ href }) => repoOf(href) ?? []).filter((name) => name !== repo).map((name) => [name, []])) })
   assert.deepEqual((await count()).closed, [repo])
   const metrics = { ...EMPTY, closed: [repo] }
   assert.ok(!writeReadme(metrics).includes(`"${project.href}"`) && writeReadme(EMPTY).includes(`"${project.href}"`))
-  assert.match(files(metrics).get(`card-${slug(project.name)}.svg`)!, /class="alive back"/)
+  assert.match(files(metrics).get(`card-${slug(project.name)}.svg`)!, LOCK)
 })
 
 test("every day of the year has its star", () => {
@@ -240,7 +260,7 @@ test("the bottles are the repositories where I made the most, and open them", ()
 
 test("the dragons burn with the full moon", () => {
   assert.ok(isFull(moonOf("2026-12-24")) && !isFull(moonOf("2026-12-10")))
-  const dragons = (today: string) => files({ ...EMPTY, today }).get("dragons-dark.svg")!
+  const dragons = (today: string) => files({ ...EMPTY, today }).get("dragons.svg")!
   assert.match(dragons("2026-12-24"), /class="fire"/)
   assert.doesNotMatch(dragons("2026-12-10"), /class="fire"/)
 })

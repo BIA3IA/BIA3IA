@@ -1,7 +1,7 @@
 import { type Family, GROUPS, LOGIN, type Project } from "../config.ts"
 import { icon, motionCss, moving } from "./icons.ts"
 import { awake, type Metrics, repoOf, slug } from "./metrics.ts"
-import { fade, NIGHT, roundBottom, star } from "./night.ts"
+import { beam, fade, NIGHT, randomFrom, star } from "./night.ts"
 import { type Format, measure, n, outline, type Picture } from "./svg.ts"
 
 /** Colours of the families, bright enough for the night. */
@@ -118,8 +118,38 @@ function names({ project, title }: Card, phone: boolean): string {
 
 const frame = (fill: string) => `<rect x=".75" y=".75" width="${W - 1.5}" height="${H - 1.5}" rx="7" fill="${fill}" stroke="currentColor" stroke-width="1.3"/>`
 
-/** The back of a card, with a lock on the moon: only private projects show it. */
-const BACK = `${frame("#231742")}<rect x="7" y="7" width="98" height="182" rx="3" fill="url(#diamonds)" stroke="currentColor" stroke-width=".8"/><circle cx="56" cy="98" r="27" fill="#231742" stroke="currentColor"/>${dot(56, 98, 19)}<path fill="#231742" d="M56 87a6.500 6.500 0 0 0-3.500 12L50 110H62L59.500 99A6.500 6.500 0 0 0 56 87Z"/>`
+/** The back of a card: a moon, or a lock when the project is private. */
+const back = (locked: boolean) => `${frame("#231742")}<rect x="7" y="7" width="98" height="182" rx="3" fill="url(#diamonds)" stroke="currentColor" stroke-width=".8"/><circle cx="56" cy="98" r="27" fill="#231742" stroke="currentColor"/>${dot(56, 98, 19)}`
+  + (locked ? `<path fill="#231742" d="M56 87a6.500 6.500 0 0 0-3.500 12L50 110H62L59.500 99A6.500 6.500 0 0 0 56 87Z"/>` : `<circle cx="63" cy="93" r="16" fill="#231742"/>${shape(star(65, 93, 8), 1)}`)
+
+/** Seconds a card takes to show its back and return, and how many before it stops for good. */
+const TURN = 5
+const REST = 300
+
+/** The moments a card turns over, by chance but always the same for the same `seed`. */
+export function turns(seed: number): number[] {
+  // Cubed, or cards next to each other would turn one after the other like a wave.
+  const random = randomFrom(seed ** 3 * 7919)
+  random()
+  const moments: number[] = []
+  for (let at = 3 + random() * 32; at < REST; at += TURN + 17 + random() * 30) moments.push(at)
+  return moments
+}
+
+/** Two sides cannot be seen from their edge, so there the card changes side. */
+function turnCss(moments: number[]): string {
+  const animation = (name: string, seconds: number, later = "") => `animation:${moments.map((at) => `${name} ${seconds}s ${later ? `calc(${n(at)}s + ${later})` : `${n(at)}s`}`).join(",")}`
+  const [there, back] = ["transform:scaleX(0) skewY(-7deg)", "transform:scaleX(0) skewY(7deg);animation-timing-function:ease-out"]
+  return `.turn{transform-origin:56px 98px;${animation("turn", TURN)}}@keyframes turn{from,75%{animation-timing-function:ease-in}12%{${there}}12.010%{${back}}25%,75%{transform:none}88%{${there}}88.010%{${back}}}`
+    + `.back{opacity:0;${animation("back", TURN)}}@keyframes back{from,12%{opacity:0}12.010%,88%{opacity:1}88.010%,to{opacity:0}}`
+    + `.glint{opacity:0;${animation("glint", 1.5, "var(--later)")}}@keyframes glint{50%{opacity:1;transform:rotate(45deg)}from,to{opacity:0;transform:scale(.2)}}`
+}
+
+/** What a card with new commits has around it: a glow that breathes, two lights that chase each other along the edge, and stars. */
+const EDGE = `<g class="halo">${[[12, 0.07], [7, 0.14], [3.5, 0.3]].map(([width, opacity]) => `<rect width="${W}" height="${H}" rx="7" fill="none" stroke="currentColor" stroke-width="${width}" opacity="${opacity}"/>`).join("")}</g>`
+const LIGHTS = [[20, 0.3, 3.2], [12, 0.5, 2.4], [4, 1, 2]].map(([length, opacity, width]) => `<rect class="chase" x=".75" y=".75" width="${W - 1.5}" height="${H - 1.5}" rx="7" pathLength="100" fill="none" stroke="#fbf3ff" stroke-linecap="round" stroke-width="${width}" opacity="${opacity}" stroke-dasharray="${length} ${50 - length}" style="--from:${length}px"/>`).join("")
+  + [[0, 24, 6], [W, 52, 7], [30, 0, 5.5], [0, 118, 7], [W, 150, 6], [78, H, 6.5], [92, 0, 6], [24, H, 5.5]].map(([x, y, size], i) => `<path class="gleam" style="transform-origin:${x}px ${y}px;animation-delay:-${n((i * 1.37) % 3.2)}s" fill="#fbf3ff" d="${star(x, y, size)}"/>`).join("")
+const EDGE_CSS = ".halo{animation:halo 3.200s ease-in-out infinite}@keyframes halo{50%{opacity:.45}}.chase{stroke-dashoffset:var(--from);animation:chase 7s linear infinite}@keyframes chase{to{stroke-dashoffset:calc(var(--from) - 100px)}}.gleam{animation:gleam 3.200s ease-in-out infinite}@keyframes gleam{from,55%,to{opacity:0;transform:scale(.2)}28%{opacity:1;transform:rotate(45deg)}}"
 
 /** `wait` is when its turn comes to move, in seconds. */
 function drawCard(card: Card, wait: number, phone: boolean, bright: boolean): string {
@@ -136,19 +166,13 @@ function drawCard(card: Card, wait: number, phone: boolean, bright: boolean): st
   const drawing = `<g transform="translate(56 88)${hanged ? " rotate(180)" : ""}">${icon(project.icon, 48, wait)}</g>`
   const inside = hanged ? moving("swing", "56px 40px", wait, line("M56 40V64", 0.9, 1.4) + drawing, { seconds: 3.1 }) : `<circle cx="56" cy="88" r="29" fill="#170e30"/>${drawing}`
   const front = `${frame("url(#paper)")}<path fill="none" stroke="currentColor" stroke-width=".8" d="M8 26A48 20 0 0 1 104 26V${bottom}H8ZM8 ${bottom + 4}H104V188H8Z"/><g clip-path="url(#window)">${behind}</g>${inside}${outline(56, 22, card.number, { size: 13, face: "h" })}${names(card, phone)}`
-  const halo = bright ? [[12, 0.07], [7, 0.14], [3.5, 0.3]].map(([width, opacity]) => `<rect width="${W}" height="${H}" rx="7" fill="none" stroke="currentColor" stroke-width="${width}" opacity="${opacity}"/>`).join("") : ""
-  const defs = `<defs>${fade("paper", "#32215f", "#170e30")}<clipPath id="window"><path d="M8 26A48 20 0 0 1 104 26V${bottom}H8Z"/></clipPath>`
-  if (project.href) {
-    const shine = `<g clip-path="url(#card)">${moving("shine", "0 0", wait, `<rect x="-70" y="-20" width="54" height="240" fill="url(#foil)"/>`)}</g>`
-    return `${defs}<linearGradient id="foil"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#f3e6ff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="card"><rect width="${W}" height="${H}" rx="7"/></clipPath></defs>`
-      + moving("lift", "0 0", wait, `${halo}${front}<g transform="translate(-16)">${shine}</g>`)
-  }
-  // The two sides turn around the middle of the card, one after the other.
-  const seconds = 4.8
   const sparks = [[4, 30, 9], [108, 18, 7], [110, 120, 10], [2, 150, 8], [60, 2, 7], [50, 194, 8]].map(([x, y, size], i) =>
-    `<g class="alive glint" style="opacity:0;transform-origin:${x}px ${y}px;--wait:${n(wait + 0.3 + i * 0.14)}s;animation-duration:1.500s"><path fill="#ffe3a1" d="${star(x, y, size)}"/></g>`).join("")
-  return `${defs}<pattern id="diamonds" width="14" height="14" patternUnits="userSpaceOnUse"><path fill="none" stroke="#b796e2" stroke-width=".6" d="M7 0L14 7L7 14L0 7Z"/><circle cx="7" cy="7" r="1" fill="#b796e2"/></pattern></defs>`
-    + `${moving("face", "56px 98px", wait, front, { seconds })}<g class="alive back" style="transform:scaleX(0);transform-origin:56px 98px;--wait:${n(wait)}s;animation-duration:${seconds}s">${BACK}</g>${sparks}`
+    `<path class="glint" style="transform-origin:${x}px ${y}px;--later:${n(0.3 + i * 0.14)}s" fill="#ffe3a1" d="${star(x, y, size)}"/>`).join("")
+  const shine = `<g clip-path="url(#card)">${moving("shine", "0 0", wait, `<rect x="-70" y="-20" width="54" height="240" fill="url(#foil)"/>`)}</g>`
+  return `<defs>${fade("paper", "#32215f", "#170e30")}<clipPath id="window"><path d="M8 26A48 20 0 0 1 104 26V${bottom}H8Z"/></clipPath><clipPath id="card"><rect width="${W}" height="${H}" rx="7"/></clipPath>`
+    + `<linearGradient id="foil"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#f3e6ff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`
+    + `<pattern id="diamonds" width="14" height="14" patternUnits="userSpaceOnUse"><path fill="none" stroke="#b796e2" stroke-width=".6" d="M7 0L14 7L7 14L0 7Z"/><circle cx="7" cy="7" r="1" fill="#b796e2"/></pattern></defs>`
+    + moving("lift", "0 0", wait, `<g class="turn">${bright ? EDGE : ""}${front}${shine}<g class="back">${back(!project.href)}</g>${bright ? LIGHTS : ""}</g>${sparks}`)
 }
 
 /** A piece of the table. Its shares are the parts of the page's width it takes, in hundredths, on a desktop and on a phone. */
@@ -202,14 +226,15 @@ export function tiles(metrics: Metrics): Tile[] {
         const { share, side } = (phone ? phones : desktops)[i]
         const width = share * unit
         const middle = side === "left" ? width - (cell * unit) / 2 : side === "alone" ? width / 2 : (cell * unit) / 2
-        const body = `<g color="${COLORS[card.family]}" transform="translate(${n(middle - (W * scale) / 2)} ${n((height - H * scale) / 2)}) scale(${scale})">${drawCard(card, 4 + i * 0.36, phone, awake(metrics, project.href))}</g>`
-        return { width, height, body: table(width, height).body + body, css: motionCss(body) }
+        const bright = awake(metrics, project.href)
+        const body = `<g color="${COLORS[card.family]}" transform="translate(${n(middle - (W * scale) / 2)} ${n((height - H * scale) / 2)}) scale(${scale})">${drawCard(card, 4 + i * 0.36, phone, bright)}</g>`
+        return { width, height, body: table(width, height).body + body, css: motionCss(body) + turnCss(turns(i + 1)) + (bright ? EDGE_CSS : "") }
       },
     }
   })
   const strip = (name: string, share: number, draw: Tile["draw"]): Tile => ({ name, href: MINE, alt: "My repositories", shares: [share, 100], draw })
   const gap = strip("cards-gap", together ? room : 100, ({ phone, width }) => (!phone && together ? table(room * TABLE.desktop.unit, TABLE.desktop.height) : table(width, 26)))
-  const end = strip("cards-end", 100, ({ width }) => ({ width, height: 26, body: `<path fill="${NIGHT.deck}" d="${roundBottom(width, 26)}"/>` }))
+  const end = strip("cards-end", 100, ({ width }) => ({ width, height: 26, body: `<rect width="${width}" height="26" fill="${NIGHT.deck}"/>${beam(width, 14, 12)}` }))
   return [...dealt.slice(0, all.length - tommi.length), ...(tommi.length ? [gap] : []), ...dealt.slice(all.length - tommi.length), end]
 }
 

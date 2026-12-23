@@ -29,9 +29,6 @@ const MOTIONS = {
   sea: "to{transform:translateX(var(--by))}",
   swing: "20%{transform:rotate(11deg)}44%{transform:rotate(-9deg)}68%{transform:rotate(6deg)}88%{transform:rotate(-3deg)}",
   bounce: "42%{transform:translateY(-4px) scale(1.350)}",
-  glint: "50%{opacity:1;transform:rotate(45deg)}from,to{opacity:0;transform:scale(.2)}",
-  face: "12%{transform:scaleX(0) skewY(-7deg);animation-timing-function:step-end}88%{transform:scaleX(0) skewY(7deg);animation-timing-function:ease-out}",
-  back: "from,12%{transform:scaleX(0) skewY(7deg);animation-timing-function:ease-out}25%,75%{transform:none;animation-timing-function:ease-in}88%,to{transform:scaleX(0) skewY(-7deg)}",
 }
 
 /** A path that stays still, or one that moves: how, around which point, and what. */

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="846" height="26" viewBox="0 0 846 26" role="img">
 <title>My repositories</title>
-<style>:root{--ink:#ece7f2;--muted:#bbb4c7;--line:#8b819d;--faint:#2e2938;--violet:#b796e2;--night:#1b1724;--moon:#e9e3ee}.ink{fill:var(--ink)}.s-ink{stroke:var(--ink);fill:none}.muted{fill:var(--muted)}.s-muted{stroke:var(--muted);fill:none}.line{fill:var(--line)}.s-line{stroke:var(--line);fill:none}.faint{fill:var(--faint)}.s-faint{stroke:var(--faint);fill:none}.violet{fill:var(--violet)}.s-violet{stroke:var(--violet);fill:none}.night{fill:var(--night)}.s-night{stroke:var(--night);fill:none}.moon{fill:var(--moon)}.s-moon{stroke:var(--moon);fill:none}text{font-family:a,Georgia,serif;font-weight:500}.b{font-weight:700}.h{font-family:c,Georgia,serif;font-weight:400}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
-<path fill="#1c1338" d="M0 0H846V18Q846 26 838 26H8Q0 26 0 18Z"/>
+<style>:root{--ink:#ece7f2;--muted:#bbb4c7;--violet:#b796e2}.ink{fill:var(--ink)}.muted{fill:var(--muted)}.violet{fill:var(--violet)}.s-ink{stroke:var(--ink);fill:none}text{font-family:a,Georgia,serif;font-weight:500}.b{font-weight:700}.h{font-family:c,Georgia,serif;font-weight:400}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<rect width="846" height="26" fill="#1c1338"/><path fill="#33215a" d="M0 14H846V26H0Z"/><path stroke="#1a1030" stroke-width="2" d="M106.6 14V26M320.63 14V26M525.37 14V26M739.4 14V26M0 25H846"/><path stroke="#5a3f8c" stroke-width="2" d="M0 15H846"/>
 </svg>

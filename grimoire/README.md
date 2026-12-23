@@ -16,11 +16,12 @@ The root `README.md` and everything in `out/` are overwritten on every run.
 
 - **The sky.** There is a star for each day of the last year, bigger when I did more. The moon has tonight's phase,
   computed from the main terms in Meeus, *Astronomical Algorithms*.
-- **The cards.** A card with a repository behind it glows for two weeks after my last commit on its default branch. A
-  new public repository of mine gets a card on the next run, with an arcana that nobody has yet and an eye as its
-  drawing. There is room for seven like that, the newest ones. If a repository becomes private its card loses the link
-  and starts to turn over, and if it comes back public it opens again.
-- **The dragons.** Each one has the number of my commits in its repository. When the moon is full their eyes burn.
+- **The cards.** A card with a repository behind it glows for two weeks after my last commit on its default branch,
+  with two lights that run along its edge. A new public repository of mine gets a card on the next run, with an arcana
+  that nobody has yet and an eye as its drawing. There is room for seven like that, the newest ones. If a repository
+  becomes private its card loses the link and gets a lock on its back, and if it comes back public it opens again.
+- **The dragons.** In the cave each one has the number of my commits in its repository. When the moon is full their eyes
+  burn.
 - **The potions.** They are the six PoliNetwork repositories where I merged the most pull requests. The level is my part
   of all the merged ones, bots included, so a bottle can also go down when the others work more than me.
 
@@ -41,26 +42,27 @@ hackathons, hearts for Tommi, and there the order in `config.ts` is the number o
 
 ## Cards that turn over
 
-If a card brought you here, its project is private. There is nothing to open, so now and then it turns over and shows a
-lock. All the other cards open their project.
+All the cards turn over now and then, each at its own moments. A public one has a moon on its back, and a click opens
+its project. If a card brought you here it has a lock instead: its project is private, so there is nothing to open.
 
 ## Links in a picture
 
 GitHub ignores links inside a picture, and it removes scripts. So every card and every potion is a picture of its own
-with its own link, and they touch each other to look like one table and one shelf. On a phone the same pictures are drawn
-again with larger names, and four cards fit in a row instead of seven. The background is always night, so only the
-dragons have a light and a dark version.
+with its own link, and they touch each other to look like one scene, from the sky down to the cave under the floor. On a
+phone the same pictures are drawn again with larger names, and four cards fit in a row instead of seven. It is always
+night, on a light page too.
 
 The names on the cards are drawn as shapes taken from [fonts/glyphs.json](./fonts/glyphs.json). Thirty pictures with
 their own copy of the font would weigh much more.
 
-The cards take turns to move, a few seconds out of twelve, and after five minutes they rest. The magician, the potions
-and Ryuk never stop. Whoever asked their system for less motion gets everything still.
+The cards take turns to move, a few seconds out of twelve, and after five minutes they rest. The magician, the
+dragons, the potions, Ryuk and the lights around the recent cards never stop. Whoever asked their system for less
+motion gets everything still.
 
 ## Ryuk
 
-He is my cat. He looks at you, looks at the vial, gives it two pats, looks at you again and pushes it off the shelf. A
-bit of smoke puts it back, and after 24 seconds he starts again. [src/ryuk.ts](./src/ryuk.ts) has his timetable.
+He is my cat. He looks at you, looks at the vial, gives it two pats, looks at you again and pushes it off the shelf. It
+floats back up whole, and after 24 seconds he starts again. [src/ryuk.ts](./src/ryuk.ts) has his timetable.
 
 ## What is counted
 
@@ -75,9 +77,15 @@ the rest keeps updating.
 
 ## Dragons
 
-A new dragon needs a line in [config.ts](./config.ts), its colours and a seed in [src/dragons.ts](./src/dragons.ts), and
-then `node grimoire/bake.ts` once. That makes the bitmap of its scales, which are too many to draw as shapes, and it
-needs `rsvg-convert` and ImageMagick. The face of the moon is a bitmap for the same reason, made by the same script.
+The same three fly around the moon and look at you from the cave. In the sky a wing is made of two flat pieces, the arm
+and the hand, turned in space like real ones and then flattened: [src/wings.ts](./src/wings.ts) has the sums, and
+[src/flight.ts](./src/flight.ts) the rounds of everybody who flies.
+
+A new dragon needs a line in [config.ts](./config.ts), its colours and a seed in [src/dragons.ts](./src/dragons.ts),
+its colours, horns and round in [src/wings.ts](./src/wings.ts), and then `node grimoire/bake.ts` once. That makes the
+bitmap of its scales, which are too many to draw as shapes, and it needs `rsvg-convert` and ImageMagick. The face of
+the moon is a bitmap for the same reason, made by the same script. On a desktop the cave has room for three, so a
+fourth also needs narrower eyes (`WIDE`).
 
 ## Fonts
 
