@@ -5,11 +5,12 @@ const fonts = join(import.meta.dirname, "..", "fonts")
 const FACES = ["caslon-400", "alegreya-500", "alegreya-700"] as const
 type Face = (typeof FACES)[number]
 const widths: Record<Face, Record<string, number>> = JSON.parse(readFileSync(join(fonts, "widths.json"), "utf8"))
-const fontFace = FACES.map((face) => {
+const fontFaces = FACES.map((face) => {
   const [family, weight] = face.split("-")
   const file = readFileSync(join(fonts, `${face}.woff2`)).toString("base64")
-  return `@font-face{font-display:swap;font-family:${family[0]};font-weight:${weight};src:url(data:font/woff2;base64,${file}) format("woff2")}`
-}).join("")
+  const used = { "caslon-400": /<text[^>]* class="h /, "alegreya-700": /<text[^>]* class="b /, "alegreya-500": /<text[^>]* class="(?![hb] )/ }[face]
+  return { used, css: `@font-face{font-display:swap;font-family:${family[0]};font-weight:${weight};src:url(data:font/woff2;base64,${file}) format("woff2")}` }
+})
 
 /** Ink on paper, and one violet. */
 const LIGHT = {
@@ -44,7 +45,7 @@ export type Picture = { width: number; height: number; css?: string; body: strin
 export function document({ width, height, css = "", body }: Picture, theme: Theme, title: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(width)}" height="${n(height)}" viewBox="0 0 ${n(width)} ${n(height)}" role="img">
 <title>${escape(title)}</title>
-<style>${fontFace}${themeCss(theme)}${classes}text{font-family:a,Georgia,serif;font-weight:500}.b{font-weight:700}.h{font-family:c,Georgia,serif;font-weight:400}${css}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<style>${fontFaces.filter(({ used }) => used.test(body)).map(({ css }) => css).join("")}${themeCss(theme)}${classes}text{font-family:a,Georgia,serif;font-weight:500}.b{font-weight:700}.h{font-family:c,Georgia,serif;font-weight:400}${css}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
 ${body}
 </svg>
 `

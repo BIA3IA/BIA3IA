@@ -21,4 +21,4 @@ for (const [name, content] of drawings) await writeFile(join(out, name), content
 for (const name of await readdir(out)) if (name.endsWith(".svg") && !drawings.has(name)) await rm(join(out, name))
 await writeFile(state, `${JSON.stringify(metrics, null, 1)}\n`)
 await writeFile(join(here, "..", "README.md"), readme)
-console.log(`Drew ${drawings.size} pictures from ${Object.values(metrics.repos).length} public repositories`)
+console.log(`Drew ${drawings.size} pictures`)

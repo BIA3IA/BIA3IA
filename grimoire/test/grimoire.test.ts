@@ -3,36 +3,24 @@ import { afterEach, mock, test } from "node:test"
 
 process.env.GITHUB_TOKEN = "test"
 delete process.env.GRIMOIRE_TOKEN
-const { DRAGONS, PROJECTS } = await import("../config.ts")
-const { count, lastYear, local, nightShare, starStep, tally } = await import("../src/metrics.ts")
+const { DRAGONS, GROUPS } = await import("../config.ts")
+const { count, lastYear, local, starStep } = await import("../src/metrics.ts")
 const { contributions, readSquares } = await import("../src/github.ts")
 const { hasIcon } = await import("../src/icons.ts")
 const { moonOf } = await import("../src/moon.ts")
+const { ELSEWHERE, spots, tiles } = await import("../src/circle.ts")
+const { SHORTEST } = await import("../src/tiles.ts")
 const { files, writeReadme } = await import("../src/readme.ts")
 
-const SEALED = [...DRAGONS, ...PROJECTS.filter((project) => project.sealed)]
-const LINKED = PROJECTS.filter((project) => !project.sealed)
+const PROJECTS = GROUPS.flatMap((group) => group.projects)
 
 afterEach(() => mock.restoreAll())
 
-const EMPTY = { today: "2026-12-23", days: {}, hours: Array<number>(24).fill(0), repos: {}, sealed: {}, guild: [] }
+const EMPTY = { today: "2026-12-23", days: {}, sealed: {}, guild: [] }
 
 test("dates are read in Milan, in winter and in summer", () => {
-  assert.deepEqual(local("2026-01-31T23:30:00Z"), { day: "2026-02-01", hour: 0 })
-  assert.deepEqual(local("2026-07-01T22:30:00Z"), { day: "2026-07-02", hour: 0 })
-})
-
-test("a commit shared by two repositories counts once", () => {
-  const shared = { sha: "a", date: "2026-05-01T10:00:00Z" }
-  const { hours, repos } = tally([["x/one", [shared]], ["x/two", [shared, { sha: "b", date: "2026-05-03T10:00:00Z" }]]])
-  assert.equal(hours[12], 2)
-  assert.deepEqual(repos, { "x/one": 1, "x/two": 1 })
-})
-
-test("night goes from midnight to 6, and an empty history is not a division by zero", () => {
-  const hours = Array<number>(24).fill(1)
-  assert.equal(nightShare({ hours }), 0.25)
-  assert.equal(nightShare(EMPTY), 0)
+  assert.equal(local("2026-01-31T23:30:00Z"), "2026-02-01")
+  assert.equal(local("2026-07-01T22:30:00Z"), "2026-07-02")
 })
 
 test("the year has 365 days and ends today", () => {
@@ -92,10 +80,10 @@ function fakeGitHub({ sealedVisible, contentsVisible = true, profile = "" }: { s
     else if (query.includes("repositories(")) data = { owner: { repositories: page(variables.login === "BIA3IA" ? [repo("BIA3IA/boh-fame")] : []) } }
     else {
       const name = `${variables.owner}/${variables.name}`
-      const sealed = SEALED.some((entry) => entry.repo === name)
+      const sealed = DRAGONS.some((entry) => entry.repo === name)
       if (sealed && !sealedVisible) return Response.json({ data: { repository: null }, errors: [{ type: "NOT_FOUND", message: "no" }] })
       if (sealed && !contentsVisible) return Response.json({ data: { repository: { defaultBranchRef: null } }, errors: [{ type: "FORBIDDEN", message: "no" }] })
-      const node = { oid: name, authoredDate: "2026-12-01T10:00:00Z", parents: { totalCount: 1 } }
+      const node = { parents: { totalCount: 1 } }
       data = { repository: { defaultBranchRef: { target: { history: page([node]) } } } }
     }
     return Response.json({ data })
@@ -131,19 +119,46 @@ test("when the profile page does not answer the last contributions stay", async 
   assert.deepEqual(await contributions({ "2026-12-01": 9 }), { "2026-12-01": 9 })
 })
 
-test("every project has its own drawing and its own page", () => {
+test("every project has its own drawing and is in the circle", () => {
   for (const { icon, name } of PROJECTS) assert.ok(hasIcon(icon), name)
   assert.equal(new Set(PROJECTS.map((project) => project.icon)).size, PROJECTS.length)
-  const pages = [...files(EMPTY).keys()]
-  assert.equal(pages.filter((name) => /^project-.*-dark\.svg$/.test(name)).length, PROJECTS.length)
+  for (const { name } of PROJECTS) assert.ok(writeReadme(EMPTY).includes(name.replace(/\.$/, "")), name)
 })
 
-test("private commits never reach the public counts, and unnamed private repositories never appear", async () => {
+test("the pieces of the circle fill every row, and no row is too low for GitHub", () => {
+  const rows = Map.groupBy(tiles(), (tile) => tile.y)
+  let next = Math.min(...rows.keys())
+  for (const [y, row] of rows) {
+    assert.equal(y, next)
+    let x = 0
+    for (const tile of row) {
+      assert.equal(tile.x, x)
+      assert.equal(tile.height, row[0].height)
+      x += tile.width
+    }
+    assert.equal(x, 100)
+    assert.ok(row[0].height >= SHORTEST)
+    next = y + row[0].height
+  }
+  assert.equal(next, 100 - Math.min(...rows.keys()))
+})
+
+test("a click on a rune opens its project, on a desktop and on a phone", () => {
+  for (const { project, x, y, radius } of [false, true].flatMap((phone) => spots(phone).flat())) {
+    // The middle of the rune and eight points around it.
+    const points = [[0, 0], ...Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4) * radius * 0.6, Math.sin((i * Math.PI) / 4) * radius * 0.6])]
+    for (const [dx, dy] of points) {
+      const [column, row] = [x + dx, y + dy].map((value) => ((value + 427) / 854) * 100)
+      const tile = tiles().find((entry) => column >= entry.x && column < entry.x + entry.width && row >= entry.y && row < entry.y + entry.height)
+      assert.equal(tile?.href, project.href ?? ELSEWHERE, project.name)
+    }
+  }
+})
+
+test("private repositories other than the dragons never appear", async () => {
   fakeGitHub({ sealedVisible: true })
   const metrics = await count()
-  assert.equal(metrics.sealed[DRAGONS[0].repo], 1)
-  assert.deepEqual(Object.keys(metrics.repos), ["BIA3IA/boh-fame"])
-  assert.equal(metrics.hours.reduce((sum, value) => sum + value, 0), 1)
+  assert.deepEqual(metrics.sealed, Object.fromEntries(DRAGONS.map(({ repo }) => [repo, 1])))
   assert.doesNotMatch(JSON.stringify(metrics) + writeReadme(metrics), /secret/)
 })
 
@@ -151,17 +166,7 @@ test("everything can be drawn from an empty history", () => {
   for (const [name, svg] of files(EMPTY)) assert.doesNotMatch(svg, /NaN|undefined|Infinity/, name)
 })
 
-test("two project cards fit in the column of a 1280 window", () => {
-  const cards = [...writeReadme(EMPTY).matchAll(/out\/project-[^>]*width="(\d+)"/g)].map((card) => Number(card[1]))
-  assert.equal(cards.length, PROJECTS.length)
-  assert.ok(Math.max(...cards) * 2 <= 831)
-})
-
-test("every picture in the README exists, and private repositories are not linked", () => {
-  const readme = writeReadme(EMPTY)
-  const drawn = files(EMPTY)
-  const used = [...readme.matchAll(/\.\/grimoire\/out\/([\w-]+\.svg)/g)].map((match) => match[1])
-  assert.deepEqual([...new Set(used)].sort(), [...drawn.keys()].sort())
-  for (const { repo } of LINKED) assert.ok(readme.includes(`href="https://github.com/${repo}"`))
-  for (const { repo } of SEALED) assert.ok(!readme.includes(`github.com/${repo}`))
+test("every picture in the README exists", () => {
+  const used = [...writeReadme(EMPTY).matchAll(/\.\/grimoire\/out\/([\w-]+\.svg)/g)].map((match) => match[1])
+  assert.deepEqual([...new Set(used)].sort(), [...files(EMPTY).keys()].sort())
 })

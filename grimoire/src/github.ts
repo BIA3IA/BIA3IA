@@ -134,11 +134,9 @@ export async function findPublicRepos(years: number[]): Promise<string[]> {
   return [...new Set(names)].filter((name) => !IGNORED.has(name)).sort()
 }
 
-export type Commit = { sha: string; date: string }
-
-/** My commits on the default branch, merges excluded. Undefined when the token cannot see the repository or its contents. */
-export async function myCommits(repo: string, id: string): Promise<Commit[] | undefined> {
-  type Node = { oid: string; authoredDate: string; parents: { totalCount: number } }
+/** How many commits I made on the default branch, merges excluded. Undefined when the token cannot see the repository or its contents. */
+export async function myCommits(repo: string, id: string): Promise<number | undefined> {
+  type Node = { parents: { totalCount: number } }
   type Data = { repository: { defaultBranchRef: { target: { history: Page<Node> } } | null } | null }
   const [owner, name] = repo.split("/")
   let visible = true
@@ -146,13 +144,13 @@ export async function myCommits(repo: string, id: string): Promise<Commit[] | un
     const { repository } = await graphql<Data>(
       `query($owner: String!, $name: String!, $id: ID!, $after: String) { repository(owner: $owner, name: $name) {
         defaultBranchRef { target { ... on Commit { history(first: 100, after: $after, author: { id: $id }) {
-          pageInfo { hasNextPage endCursor } nodes { oid authoredDate parents { totalCount } } } } } } } }`,
+          pageInfo { hasNextPage endCursor } nodes { parents { totalCount } } } } } } } }`,
       { owner, name, id, after })
     if (!repository?.defaultBranchRef) visible = false
     return repository?.defaultBranchRef?.target.history ?? { pageInfo: { hasNextPage: false, endCursor: "" }, nodes: [] }
   })
   if (!visible) return undefined
-  return nodes.filter((node) => node.parents.totalCount < 2).map((node) => ({ sha: node.oid, date: node.authoredDate }))
+  return nodes.filter((node) => node.parents.totalCount < 2).length
 }
 
 export type Guild = { repo: string; mine: number; total: number }
