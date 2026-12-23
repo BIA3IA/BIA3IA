@@ -265,6 +265,35 @@ test("the dragons burn with the full moon", () => {
   assert.doesNotMatch(dragons("2026-12-10"), /class="fire"/)
 })
 
+test("when two dragons cross in the sky the smaller one is behind", () => {
+  for (const [name, svg] of files(EMPTY)) {
+    if (!name.startsWith("sky")) continue
+    const steps = (of: string) => [...svg.match(new RegExp(`@keyframes ${of}\\{((?:[^{}]+\\{[^{}]*\\})+)\\}`))![1].matchAll(/([\d.]+%|to)\{([^{}]*)\}/g)].map(([, at, style]) => ({ at: at === "to" ? 100 : parseFloat(at), style }))
+    const copies = [...svg.matchAll(/<g class="(\w+)-fly"><g class="([\w-]+)">/g)].map(([, id, layer], order) => ({ id, order, turns: steps(layer) }))
+    const flights = DRAGONS.map(({ id }) => steps(`${id}-fly`).map(({ at, style }) => {
+      const [, x, y, size] = style.match(/translate\(([-\d.]+)px,([-\d.]+)px\) scale\([-\d.]+,([\d.]+)\)/)!.map(Number)
+      const shown = copies.filter((copy) => copy.id === id && copy.turns.findLast((turn) => turn.at <= at)!.style === "visibility:visible")
+      assert.equal(shown.length, 1, `${name}: ${id} at ${at}%`)
+      return { x, y, size, order: shown[0].order }
+    }))
+    // The edges of the picture, where the dragons fly: they are drawn around a moon at (640, 150).
+    const [, x, zoom] = svg.match(/<g transform="translate\(([-\d.]+) [-\d.]+\) scale\(([\d.]+)\)"><defs><linearGradient id="\w+-hide"/)!.map(Number)
+    const [left, right] = [-x / zoom, (Number(svg.match(/viewBox="0 0 (\d+)/)![1]) - x) / zoom]
+    let crossings = 0
+    for (const [i, one] of flights.entries()) for (const other of flights.slice(i + 1)) for (const a of one) for (const b of other) {
+      // The bodies and the roots of the wings. The tip of a tail may still end on the wrong side.
+      const reach = a.size + b.size
+      if (Math.abs(a.x - b.x) > 62 * reach || Math.abs(a.y - b.y) > 45 * reach) continue
+      if (Math.min(a.x + 70 * a.size, b.x + 70 * b.size) < left || Math.max(a.x - 70 * a.size, b.x - 70 * b.size) > right) continue
+      crossings++
+      const [front, back] = a.order > b.order ? [a, b] : [b, a]
+      // Nobody can tell which one is nearer when they are almost the same size.
+      if (back.size > front.size * 1.2) assert.fail(`${name}: a dragon of size ${front.size} covers one of size ${back.size}`)
+    }
+    assert.ok(crossings > 0)
+  }
+})
+
 test("every drawing moves a part of itself, unless it is asked to stay still", () => {
   for (const { icon: name } of [...PROJECTS, { icon: "eye" }]) {
     assert.match(icon(name, 48, 6), /class="alive/, name)

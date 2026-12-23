@@ -1,5 +1,5 @@
 import type { DragonId } from "../config.ts"
-import { flight, type Ring, travel } from "./flight.ts"
+import { flight, reveal, type Ring, travel } from "./flight.ts"
 import { n } from "./svg.ts"
 
 type Vector = [x: number, y: number]
@@ -22,12 +22,13 @@ type Flyer = {
   still: number
 }
 
+/** From the back to the front, for two dragons in the same layer. */
 const FLYERS: Flyer[] = [
   {
-    id: "white", hide: ["#ffffff", "#b9cbe8", "#6f86b4"], skin: ["#8fb4ea", "#dcebff"], eye: "#2f8fef",
-    crown: "M31-31C24-41 12-45 0-43C9-39 15-33 23-25ZM27-22C20-26 11-27 3-23C11-21 17-17 24-14ZM40-31L37-40L33-30Z", tip: "M2-2C-8-10-18-13-30-12C-23-7-21-3-24 0C-21 3-23 8-30 13C-18 13-8 9 2 2Z",
-    ring: [[-130, 236, 0.5], [60, 250, 0.5], [250, 244, 0.54], [430, 214, 0.72], [600, 160, 0.94], [760, 118, 0.94], [900, 104, 0.8], [1010, 104, 0.6], [960, 120, 0.36], [800, 220, 0.33], [600, 262, 0.32], [400, 250, 0.3], [200, 232, 0.3], [0, 226, 0.34]],
-    pace: 41, beat: 6.4, start: 0.12, still: 0.3,
+    id: "silver", hide: ["#f0ecfa", "#8d87a6", "#403a57"], skin: ["#3f3480", "#8f78e8"], eye: "#8a63ff",
+    crown: "M31-31L4-46L22-25ZM28-25L2-32L22-18ZM42-30L38-38L34-30Z", tip: "M2-2L-10-3L-34-12L-20 0L-30 8L-10 3L2 2Z",
+    ring: [[-120, 262, 0.4], [80, 264, 0.4], [280, 258, 0.48], [470, 246, 0.56], [660, 240, 0.62], [840, 226, 0.6], [1000, 200, 0.5], [960, 190, 0.32], [800, 88, 0.28], [640, 64, 0.27], [500, 84, 0.27], [380, 190, 0.28], [200, 220, 0.28], [0, 240, 0.32]],
+    pace: 33, beat: 4.7, start: 0.3, still: 0.28,
   },
   {
     id: "black", hide: ["#a08cae", "#3a2f42", "#120d17"], skin: ["#4a0f1c", "#b3283a"], eye: "#ff3b3f",
@@ -36,10 +37,10 @@ const FLYERS: Flyer[] = [
     pace: 37, beat: 5.6, start: 0.8, still: 0.1,
   },
   {
-    id: "silver", hide: ["#f0ecfa", "#8d87a6", "#403a57"], skin: ["#3f3480", "#8f78e8"], eye: "#8a63ff",
-    crown: "M31-31L4-46L22-25ZM28-25L2-32L22-18ZM42-30L38-38L34-30Z", tip: "M2-2L-10-3L-34-12L-20 0L-30 8L-10 3L2 2Z",
-    ring: [[-120, 262, 0.4], [80, 264, 0.4], [280, 258, 0.48], [470, 246, 0.56], [660, 240, 0.62], [840, 226, 0.6], [1000, 200, 0.5], [960, 190, 0.32], [800, 88, 0.28], [640, 64, 0.27], [500, 84, 0.27], [380, 190, 0.28], [200, 220, 0.28], [0, 240, 0.32]],
-    pace: 33, beat: 4.7, start: 0.3, still: 0.28,
+    id: "white", hide: ["#ffffff", "#b9cbe8", "#6f86b4"], skin: ["#8fb4ea", "#dcebff"], eye: "#2f8fef",
+    crown: "M31-31C24-41 12-45 0-43C9-39 15-33 23-25ZM27-22C20-26 11-27 3-23C11-21 17-17 24-14ZM40-31L37-40L33-30Z", tip: "M2-2C-8-10-18-13-30-12C-23-7-21-3-24 0C-21 3-23 8-30 13C-18 13-8 9 2 2Z",
+    ring: [[-130, 236, 0.5], [60, 250, 0.5], [250, 244, 0.54], [430, 214, 0.72], [600, 160, 0.94], [760, 118, 0.94], [900, 104, 0.8], [1010, 104, 0.6], [960, 120, 0.36], [800, 220, 0.33], [600, 262, 0.32], [400, 250, 0.3], [200, 232, 0.3], [0, 226, 0.34]],
+    pace: 41, beat: 6.4, start: 0.12, still: 0.3,
   },
 ]
 
@@ -102,8 +103,12 @@ function flap(near: boolean, hand: boolean): string {
 const TAIL = [14, 11, 8.4, 6, 4.2]
 const LINK = 19
 
-function draw({ id, hide, skin, crown, eye, tip }: Flyer): string {
+const shades = ({ id, hide, skin }: Flyer) => {
   const shade = (name: string, colors: string[], turned = false) => `<linearGradient id="${id}-${name}"${turned ? ' x2="0" y2="1"' : ' x1="1" x2="0" y2=".4"'}>${colors.map((color, i) => `<stop offset="${n(i / (colors.length - 1))}" stop-color="${color}"/>`).join("")}</linearGradient>`
+  return `<defs>${shade("hide", hide, true)}${shade("skin", skin)}</defs>`
+}
+
+function draw({ id, hide, crown, eye, tip }: Flyer): string {
   const wing = (side: "near" | "far") => {
     const part = (name: "arm" | "hand", skinned: string) => `<g class="${side}-${name}"><path fill="url(#${id}-skin)" d="${skinned}"/><path fill="${hide[name === "arm" ? 1 : 0]}" d="${BONES[name].map(bone).join("")}"/></g>`
     return `<g transform="translate(${side === "near" ? "0 -5" : "5 -9"})">${part("arm", ARM)}${part("hand", HAND)}</g>`
@@ -112,7 +117,7 @@ function draw({ id, hide, skin, crown, eye, tip }: Flyer): string {
     const [a, b] = [wide / 2, (TAIL[i + 1] ?? 2.6) / 2]
     return `<g transform="translate(${i ? -LINK : -35} ${i ? 0 : -1}) rotate(${[-4, 5, 6, 4, -6][i]})"><g class="tail t${i}">${rest}<path fill="url(#${id}-hide)" d="M0 ${-a}L${-LINK} ${-b}A${b} ${b} 0 0 0 ${-LINK} ${b}L0 ${a}A${a} ${a} 0 0 0 0 ${-a}Z"/></g></g>`
   }, `<g transform="translate(${-LINK} 0)"><path fill="${hide[1]}" d="${tip}"/></g>`)
-  return `<defs>${shade("hide", hide, true)}${shade("skin", skin)}</defs><g class="${id}-beat"><g class="rise">`
+  return `<g class="${id}-beat"><g class="rise">`
     + `<g opacity=".72">${wing("far")}</g>${tail}`
     + `<path fill="${hide[2]}" d="M-22 2C-14 6-14 13-24 16L-42 21L-47 17L-39 15L-30 9ZM12 4C15 11 8 15 0 14L-9 17L-8 12L2 9Z"/>`
     + `<g class="nod"><path fill="url(#${id}-hide)" d="M4-11C18-13 25-27 36-36L45-19C36-11 28 0 18 6Q10 9 4 8Z"/><g transform="translate(11 -6)"><path fill="${hide[0]}" d="${crown}"/><path fill="url(#${id}-hide)" d="M22-26C31-33 38-32 42-29L56-23Q59-20 56-17L45-17L54-13Q50-9 40-12Q33-12 27-7Q19-14 22-26Z"/><path stroke="${hide[2]}" stroke-width="1.200" fill="none" d="M56-18L44-18L38-20"/><circle cx="42" cy="-24.500" r="5" fill="${eye}" opacity=".35"/><ellipse cx="42" cy="-24.500" rx="2.600" ry="1.700" fill="${eye}"/></g></g>`
@@ -126,12 +131,21 @@ const BODY = [true, false].flatMap((near) => [flap(near, false), flap(near, true
   + `.nod{transform-origin:14px -2px;animation-name:nod}@keyframes nod{from,50%,to{transform:rotate(-3deg)}25%,75%{transform:rotate(4deg)}}`
   + `.tail{animation-name:tail}@keyframes tail{from,50%,to{transform:rotate(-9deg)}25%,75%{transform:rotate(9deg)}}`
 
+/**
+ * An SVG paints in the order it is written, so a dragon is drawn once in each layer and only shows in the one for its size
+ * of the moment. Smaller than `NEAR` is far away. With these rounds two layers are enough to keep the smaller one behind.
+ */
+const NEAR = 0.394
+const LAYERS = ["far", "near"] as const
+
 /** My three dragons in the sky, between `left` and `right`. */
 export function flock(left: number, right: number): { drawing: string; css: string } {
   const css = FLYERS.map(({ id, ring, pace, beat, start, still }) => {
     const round = flight(ring, pace, left, right)
     return travel(`${id}-fly`, round, round.seconds * start, still)
+      + LAYERS.map((layer) => reveal(`${id}-${layer}`, round, round.seconds * start, still, ({ size }) => (size < NEAR) === (layer === "far"))).join("")
       + `.${id}-beat *{animation-duration:${beat}s;animation-iteration-count:infinite;animation-timing-function:linear}.${id}-beat .tail,.${id}-beat .nod{animation-timing-function:ease-in-out}${TAIL.map((_, i) => `.${id}-beat .t${i}{animation-delay:${n((i * 0.07 - 1) * beat)}s}`).join("")}`
   }).join("")
-  return { drawing: FLYERS.map((flyer) => `<g class="${flyer.id}-fly">${draw(flyer)}</g>`).join(""), css: BODY + css }
+  const layer = (name: string) => FLYERS.map((flyer) => `<g class="${flyer.id}-fly"><g class="${flyer.id}-${name}">${draw(flyer)}</g></g>`).join("")
+  return { drawing: FLYERS.map(shades).join("") + LAYERS.map(layer).join(""), css: BODY + css }
 }
