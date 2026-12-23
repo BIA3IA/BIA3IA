@@ -108,5 +108,5 @@ export function drawSky(metrics: Metrics, { phone, width }: Format): Picture {
 /** The strip under the woods, where the night becomes the table of the cards. */
 export function drawTable({ phone, width }: Format): Picture {
   const height = phone ? 72 : 84
-  return { width, height, body: `<defs>${fade("table", NIGHT.top, NIGHT.deck)}</defs><rect width="${width}" height="${height}" fill="url(#table)"/>${text(phone ? 14 : 16, height - 20, "My cards", { size: phone ? 30 : 34, face: "h" })}` }
+  return { width, height, body: `<defs>${fade("table", NIGHT.top, NIGHT.deck)}</defs><rect width="${width}" height="${height}" fill="url(#table)"/>${text(phone ? 14 : 16, height - 20, "My tarot cards", { size: phone ? 30 : 34, face: "h" })}` }
 }
