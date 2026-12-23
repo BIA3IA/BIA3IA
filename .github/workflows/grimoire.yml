@@ -1,0 +1,44 @@
+name: Rewrite the grimoire
+
+on:
+  schedule:
+    - cron: "17 4,16 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "grimoire/**"
+      - "!grimoire/out/**"
+      - ".github/workflows/grimoire.yml"
+
+permissions:
+  contents: write
+
+concurrency: grimoire
+
+jobs:
+  rewrite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --test grimoire/test/*.test.ts
+      - run: node grimoire/main.ts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Optional: also reads the private repositories named in config.ts.
+          GRIMOIRE_TOKEN: ${{ secrets.GRIMOIRE_TOKEN }}
+      - name: Commit if something changed
+        run: |
+          git add README.md grimoire/out
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet --message "chore: rewrite the grimoire"
+          git pull --rebase --quiet
+          git push --quiet

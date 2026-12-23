@@ -1,15 +1,25 @@
-<div align="center">
-  <img src="https://i.ibb.co/kH07kTg/ezgif-com-crop.gif" alt="Cat waving animated gif" width="100" style="vertical-align:middle;"/>
-  <img src="https://readme-typing-svg.demolab.com/?font=Playpen+Sans&weight=500&size=30&pause=1000&color=800080&width=280&height=50&lines=Hi!+I%C2%B4m+Bianca!" alt="Development Tools text animation"/>
-</div>
+<!-- Written by grimoire/main.ts. Edit grimoire/ instead: changes made here are overwritten twice a day. -->
 
-<div id="Snake of Commits" align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" 
-            srcset="https://raw.githubusercontent.com/BIA3IA/BIA3IA/output/github-contribution-grid-snake-dark.svg">
-    <source media="(prefers-color-scheme: light)" 
-            srcset="https://raw.githubusercontent.com/BIA3IA/BIA3IA/output/github-contribution-grid-snake.svg">
-    <img alt="GitHub contribution grid snake animation" 
-         src="https://raw.githubusercontent.com/BIA3IA/BIA3IA/output/github-contribution-grid-snake.svg">
-  </picture>
-</div>
+<p><a href="https://github.com/BIA3IA/BIA3IA/tree/main/grimoire#readme"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/sky-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/sky-dark.svg"><img src="./grimoire/out/sky-light.svg" width="100%" align="top" alt="Maga Bianca. A round star chart of my last year of public work, 964 commits. Every ray is a day, under the moon of that week, and the star joins the best day of each month. Tonight's moon is in the middle, and a cat walks around the rim."></picture></a></p>
+
+<br>
+
+<p><a href="https://github.com/BIA3IA?tab=repositories"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/open-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/open-dark.svg"><img src="./grimoire/out/open-light.svg" width="100%" align="top" alt="Open pages. The seal beside each project comes from its own history, with a ray for every hour I committed at. Midnight is at the top."></picture></a><a href="https://github.com/BIA3IA/boh-fame"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/work-boh-fame-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/work-boh-fame-dark.svg"><img src="./grimoire/out/work-boh-fame-light.svg" width="100%" align="top" alt="Boh, fame. Decides what we eat tonight from who is at the table, how much time there is and what is left in the fridge. 305 commits, the last on 23 Dec 2026."></picture></a><a href="https://github.com/BIA3IA/hair_pin"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/work-hair-pin-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/work-hair-pin-dark.svg"><img src="./grimoire/out/work-hair-pin-light.svg" width="100%" align="top" alt="Hair Pin. A hair clip that connects to my phone over Bluetooth, and the Android app that goes with it. 47 commits, the last on 27 Nov 2026."></picture></a><a href="https://github.com/BIA3IA/anxious-deadline"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/work-anxious-deadline-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/work-anxious-deadline-dark.svg"><img src="./grimoire/out/work-anxious-deadline-light.svg" width="100%" align="top" alt="The Exam. A countdown to the date you would rather not think about. It gets worse as the date gets closer. 20 commits, the last on 4 Aug 2026."></picture></a><a href="https://github.com/BIA3IA/biaflix-nebula"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/work-biaflix-nebula-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/work-biaflix-nebula-dark.svg"><img src="./grimoire/out/work-biaflix-nebula-light.svg" width="100%" align="top" alt="Biaflix Nebula. Turns Jellyfin into a small dark cinema, with collections that mix films and series. 10 commits, the last on 25 Oct 2026."></picture></a><a href="https://github.com/BIA3IA/spendemon"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/work-spendemon-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/work-spendemon-dark.svg"><img src="./grimoire/out/work-spendemon-light.svg" width="100%" align="top" alt="Spendemon. Stops you right before you buy something online and asks if you would still want it tomorrow. 7 commits, the last on 4 Aug 2026."></picture></a><a href="https://github.com/BIA3IA/questionable_decision_box"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/work-questionable-decision-box-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/work-questionable-decision-box-dark.svg"><img src="./grimoire/out/work-questionable-decision-box-light.svg" width="100%" align="top" alt="Decision Box. Makes questionable decisions for you, then buries your overthinking in a graveyard. 2 commits, the last on 2 Sept 2026."></picture></a></p>
+
+<br>
+
+<p><a href="https://github.com/BIA3IA/BIA3IA/tree/main/grimoire#readme"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/closed-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/closed-dark.svg"><img src="./grimoire/out/closed-light.svg" width="100%" align="top" alt="Sealed pages. Private for now, so their seals stay blank and there is nothing to click. tommi.exe, 65 commits. A pixel art adventure on a tiny console, made as a gift for Tommi. When the story ends, the cat stays. BiancaBot, 20 commits. Reads what I type on Discord out loud, in a clone of my voice. bia-site, 8 commits. My homepage. Mostly dark, partly cat."></picture></a></p>
+
+<br>
+
+<p><a href="https://github.com/BIA3IA/BIA3IA/tree/main/grimoire#readme"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/dragons-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/dragons-dark.svg"><img src="./grimoire/out/dragons-light.svg" width="100%" align="top" alt="My machines are three dragons. They are named after Yu-Gi-Oh! cards, and each has a magician, the coding agent that works on it. All three are written down in private repositories, so I can rebuild them. Every small star is a commit there. Red-Eyes Black Dragon, cloud server, 38 commits. Keeps my websites up, and my coding agents at work when the laptop is closed. Its magician is Dark Magician of Chaos. Blue-Eyes White Dragon, home server, 38 commits. A machine only agents live on. They change it by pull request, and I decide what gets in. Its magician is Dark Magician Girl. Indigo-Eyes Silver Dragon, laptop, 24 commits. The one I carry around. If it dies, a script brings it back with my themes and shortcuts. Its magician is White Magician Girl."></picture></a></p>
+
+<br>
+
+<p><a href="https://github.com/BIA3IA/BIA3IA/tree/main/grimoire#readme"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/night-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/night-dark.svg"><img src="./grimoire/out/night-light.svg" width="100%" align="top" alt="17% of my commits come after midnight. Of 1,435 public commits, 242 happened between midnight and 6 in the morning, Milan time. The hours of the day are drawn as hills, with a cat walking along the top."></picture></a></p>
+
+<br>
+
+<p><a href="https://github.com/PoliNetworkOrg"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/moons-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/moons-dark.svg"><img src="./grimoire/out/moons-light.svg" width="100%" align="top" alt="10% of PoliNetwork's pull requests are mine: 243 of the 2,493 merged in its public repositories. web 43%, backend 28%, admin 22%, live-audience 89%, auth 11%, aule 24%."></picture></a></p>
+
+<sub>Redrawn twice a day from my git history. <a href="./grimoire#readme">How it works</a></sub>
