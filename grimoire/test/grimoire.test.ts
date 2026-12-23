@@ -4,10 +4,10 @@ import { afterEach, mock, test } from "node:test"
 process.env.GITHUB_TOKEN = "test"
 delete process.env.GRIMOIRE_TOKEN
 const { DRAGONS, GROUPS } = await import("../config.ts")
-const { count, lastYear, local, starStep } = await import("../src/metrics.ts")
-const { contributions, readSquares } = await import("../src/github.ts")
+const { count, lastYear, local, moodOf, repoOf, starStep } = await import("../src/metrics.ts")
+const { contributions, lastTouched, readSquares } = await import("../src/github.ts")
 const { hasIcon } = await import("../src/icons.ts")
-const { moonOf } = await import("../src/moon.ts")
+const { isFull, moonOf } = await import("../src/moon.ts")
 const { ELSEWHERE, spots, tiles } = await import("../src/circle.ts")
 const { SHORTEST } = await import("../src/tiles.ts")
 const { files, writeReadme } = await import("../src/readme.ts")
@@ -16,7 +16,7 @@ const PROJECTS = GROUPS.flatMap((group) => group.projects)
 
 afterEach(() => mock.restoreAll())
 
-const EMPTY = { today: "2026-12-23", days: {}, sealed: {}, guild: [] }
+const EMPTY = { today: "2026-12-23", days: {}, sealed: {}, touched: {}, guild: [] }
 
 test("dates are read in Milan, in winter and in summer", () => {
   assert.equal(local("2026-01-31T23:30:00Z"), "2026-02-01")
@@ -67,7 +67,7 @@ test("the moon matches the almanac", () => {
 })
 
 /** Answers like GitHub does for a token that only sees public repositories. */
-function fakeGitHub({ sealedVisible, contentsVisible = true, profile = "" }: { sealedVisible: boolean; contentsVisible?: boolean; profile?: string }) {
+function fakeGitHub({ sealedVisible, contentsVisible = true, profile = "", touched = {} }: { sealedVisible: boolean; contentsVisible?: boolean; profile?: string; touched?: Record<string, string[]> }) {
   const page = (nodes: unknown[]) => ({ pageInfo: { hasNextPage: false, endCursor: "" }, nodes })
   mock.method(globalThis, "fetch", async (url: string, init: { body: string }) => {
     if (!url.startsWith("https://api.github.com/")) return new Response(profile)
@@ -76,6 +76,8 @@ function fakeGitHub({ sealedVisible, contentsVisible = true, profile = "" }: { s
     if (query.includes("contributionCalendar")) data = { user: { contributionsCollection: { contributionCalendar: { weeks: [{ contributionDays: [{ date: "2026-12-01", contributionCount: 7 }, { date: "2026-12-02", contributionCount: 0 }] }] } } } }
     else if (query.includes("repositories(")) data = { organization: { repositories: page([{ nameWithOwner: "PoliNetworkOrg/web", isFork: false }, { nameWithOwner: "PoliNetworkOrg/copied", isFork: true }]) } }
     else if (query.includes("issueCount")) data = { mine: { issueCount: 3 }, all: { pullRequests: { totalCount: 4 } } }
+    else if (query.includes("r0: repository(")) data = Object.fromEntries([...query.matchAll(/(r\d+): repository\(owner: "(.+?)", name: "(.+?)"\)/g)].map(([, alias, owner, name]) =>
+      [alias, touched[`${owner}/${name}`] === undefined ? null : { defaultBranchRef: { target: { history: { nodes: touched[`${owner}/${name}`].map((committedDate) => ({ committedDate })) } } } }]))
     else if (query.includes("{ id }") && !query.includes("repository(")) data = { user: { id: "me" } }
     else {
       const name = `${variables.owner}/${variables.name}`
@@ -159,6 +161,37 @@ test("only the dragons and PoliNetwork's own repositories are counted", async ()
   const metrics = await count()
   assert.deepEqual(metrics.sealed, Object.fromEntries(DRAGONS.map(({ repo }) => [repo, 1])))
   assert.deepEqual(metrics.guild, [{ repo: "PoliNetworkOrg/web", mine: 3, total: 4 }])
+})
+
+test("a project is awake for two weeks, asleep after three months, and calm when nobody knows", () => {
+  const mood = (day?: string) => moodOf({ today: "2026-12-23", touched: day ? { "me/thing": day } : {} }, "https://github.com/me/thing")
+  assert.deepEqual(["2026-12-23", "2026-12-09", "2026-12-08", "2026-09-24", "2026-09-23", undefined].map(mood), ["awake", "awake", "calm", "calm", "asleep", "calm"])
+  assert.equal(moodOf({ today: "2026-12-23", touched: {} }), "calm")
+  assert.equal(repoOf("https://example.com/me/thing"), undefined)
+})
+
+test("the last commits are read in one go, and what cannot be seen is left out", async () => {
+  fakeGitHub({ sealedVisible: true, touched: { "me/new": ["2026-12-20T10:00:00Z"], "me/untouched": [] } })
+  assert.deepEqual(await lastTouched(["me/new", "me/untouched", "me/gone"], "me"), { "me/new": "2026-12-20T10:00:00Z" })
+  assert.deepEqual(await lastTouched([], "me"), {})
+})
+
+test("the circle shows which projects are awake and which are asleep", () => {
+  const [first, second] = PROJECTS.flatMap(({ href }) => repoOf(href) ?? [])
+  const count = (metrics: typeof EMPTY, found: RegExp) => [...files(metrics)].filter(([name]) => name.endsWith("-dark.svg")).map(([, svg]) => svg.match(found)?.length ?? 0).reduce((a, b) => a + b)
+  assert.equal(count(EMPTY, /class="show (quick|asleep)"/g), 0)
+  const metrics = { ...EMPTY, touched: { [first]: "2026-12-22", [second]: "2025-01-01" } }
+  assert.ok(count(metrics, /class="show quick"/g) > 0)
+  assert.ok(count(metrics, /class="show asleep"/g) > 0)
+})
+
+test("the dragons burn with the full moon and the cat is black on Halloween", () => {
+  assert.ok(isFull(moonOf("2026-12-24")) && !isFull(moonOf("2026-12-10")))
+  const drawn = (today: string, name: string) => files({ ...EMPTY, today }).get(name)!
+  assert.match(drawn("2026-12-24", "dragons-dark.svg"), /class="fire"/)
+  assert.doesNotMatch(drawn("2026-12-10", "dragons-dark.svg"), /class="fire"/)
+  assert.match(drawn("2026-10-31", "circle-top-dark.svg"), /--cat:#0a080d/)
+  assert.doesNotMatch(drawn("2026-11-01", "circle-top-dark.svg"), /--cat:#0a080d/)
 })
 
 test("everything can be drawn from an empty history", () => {

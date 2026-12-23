@@ -18,11 +18,20 @@ circle shows its name and a click opens the list of my repositories. A new drago
 
 GitHub ignores links inside a picture, so the circle is cut into about thirty pictures that touch each other, and each
 one has its own link. [src/tiles.ts](./src/tiles.ts) decides the cuts so that every rune stays under the link of its
-project. The cat cannot walk from one picture to another, so it goes back and forth on the top one. The rims of
-the runes turn, but the runes stay where they are, because their links could not follow them.
+project. The rims of the runes turn, but the runes stay where they are, because their links could not follow them.
+
+When the page opens the circle draws itself, from the rim to the moon, in about four seconds. Every picture has its own
+clock, so nothing in the drawing needs two of them to be exactly together. Whoever asked their system for less motion
+gets the finished circle at once.
+
+A rune glows for two weeks after my last commit on the default branch of its project, and goes dim and still after three
+months without one. Private projects always look the same, because the Action cannot read them.
+
+The cat cannot walk from one picture to another, so it lives on the top one. In a bit more than a minute it walks, sits,
+washes a paw, turns back and takes a nap. [src/cat.ts](./src/cat.ts) has its timetable.
 
 The moon in the middle is tonight's. Its phase is computed, not downloaded, from the main terms in Meeus, *Astronomical
-Algorithms*.
+Algorithms*. When it is full the eyes of the dragons burn. On Halloween the cat is black.
 
 ## What is counted
 

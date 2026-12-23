@@ -1,5 +1,5 @@
-import { DRAGONS, TIME_ZONE } from "../config.ts"
-import { contributions, type Guild, guildRepos, mergedPulls, myCommits, myId, pool } from "./github.ts"
+import { DRAGONS, PROJECTS, TIME_ZONE } from "../config.ts"
+import { contributions, type Guild, guildRepos, lastTouched, mergedPulls, myCommits, myId, pool } from "./github.ts"
 
 export type Metrics = {
   /** Milan's date of the count, YYYY-MM-DD. */
@@ -9,6 +9,8 @@ export type Metrics = {
   /** Commits in the repositories of the dragons, which are private. */
   sealed: Record<string, number>
   guild: Guild[]
+  /** The day of my last commit in the public repositories of the circle. */
+  touched: Record<string, string>
 }
 
 const clock = new Intl.DateTimeFormat("en-CA", {
@@ -36,8 +38,24 @@ export async function count(previous?: Metrics): Promise<Metrics> {
   // Written in the order of config.ts, so the same numbers always make the same file.
   named.forEach((repo, i) => { if (counts[i] !== undefined) sealed[repo] = counts[i] })
 
+  const open = PROJECTS.flatMap(({ href }) => repoOf(href) ?? [])
+  const dates = await lastTouched(open, me)
+  const touched = Object.fromEntries(open.flatMap((repo) => (dates[repo] ? [[repo, local(dates[repo])]] : [])))
+
   const guild = await pool(await guildRepos(), 3, mergedPulls)
-  return { today: local(new Date()), days: await contributions(previous?.days), sealed, guild: guild.sort((a, b) => b.mine - a.mine || a.repo.localeCompare(b.repo)) }
+  return { today: local(new Date()), days: await contributions(previous?.days), sealed, touched, guild: guild.sort((a, b) => b.mine - a.mine || a.repo.localeCompare(b.repo)) }
+}
+
+/** The repository behind a link, when it is one. */
+export const repoOf = (href?: string) => href?.match(/^https:\/\/github\.com\/([^/]+\/[^/?]+)$/)?.[1]
+
+export type Mood = "awake" | "calm" | "asleep"
+
+/** Awake for two weeks after my last commit, asleep after three months. Without a date, like the private projects, always calm. */
+export function moodOf({ touched, today }: Pick<Metrics, "touched" | "today">, href?: string): Mood {
+  const last = touched[repoOf(href) ?? ""]
+  if (!last) return "calm"
+  return last >= addDays(today, -14) ? "awake" : last < addDays(today, -90) ? "asleep" : "calm"
 }
 
 export const total = (values: number[]) => values.reduce((sum, value) => sum + value, 0)

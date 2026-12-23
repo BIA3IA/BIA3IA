@@ -20,6 +20,9 @@ export function moonOf(day: string): Phase {
   return { lit: (1 - Math.cos(radians(turn))) / 2, waxing: turn < 180 }
 }
 
+/** For two or three nights a month. */
+export const isFull = ({ lit }: Phase) => lit > 0.985
+
 /** The lit part of a disc centred on the origin. Its area is exactly `lit` of the whole. */
 export function litPath(radius: number, { lit, waxing }: Phase): string {
   const r = n(radius)
