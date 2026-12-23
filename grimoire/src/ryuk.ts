@@ -63,29 +63,32 @@ const vial = `<path fill="url(#brew)" d="M-10-26H10V-5Q10-1 6-1H-6Q-10-1-10-5Z"/
 const LAND = VIAL + 20
 const splash = `<g transform="translate(${LAND} ${FALL})"><g class="puddle"><path fill="#d678f2" d="M-34 5C-32-2-18 0-8-3C6-6 14 0 30 3C38 8 18 12-4 12C-22 12-36 11-34 5Z"/><path fill="none" stroke="#e4dbf5" stroke-width="1.600" d="M-24 3L-18-7L-13 4ZM-2 3L5-9L9 2ZM16 6L21-1L24 7Z"/></g>`
   + [[-30, -26], [-20, -46], [-7, -58], [7, -50], [16, -34], [22, -20]].map(([x, y], i) => `<circle class="drop" style="--x:${x}px;--y:${y}px" r="${2 + (i % 3)}" fill="#e58bff"/>`).join("") + `</g>`
-const smoke = `<g transform="translate(${LAND} ${FALL})"><g class="smoke"><g fill="#d9a5ff"><circle cx="-7" cy="-5" r="9" opacity=".5"/><circle cx="7" cy="-7" r="8" opacity=".55"/><circle cx="0" cy="-16" r="10" opacity=".6"/><circle cx="-3" cy="-28" r="6" opacity=".5"/><circle cx="4" cy="-36" r="3.500" opacity=".4"/></g></g></g>`
-const sparkles = `<g transform="translate(${VIAL} 0)"><g class="sparkles"><path fill="#ffe3a1" d="${[[-19, -44, 6], [18, -50, 5], [-17, -12, 5], [19, -16, 6], [0, -68, 7]].map(([x, y, size]) => star(x, y, size)).join("")}"/></g></g>`
+/** They go up with the vial. */
+const sparkles = `<g class="sparkles">${[[-19, -44, 6], [18, -50, 5], [-17, -12, 5], [19, -16, 6], [0, -68, 7]].map(([x, y, size], i) => `<path class="gleam" style="transform-origin:${x}px ${y}px;animation-delay:-${n(i * 0.37)}s" fill="#f7dcff" d="${star(x, y, size)}"/>`).join("")}</g>`
 
-export const RYUK = `${cat}<g transform="translate(${VIAL} 0)"><g class="slide"><g class="drops"><g class="tip">${vial}</g></g></g></g>${splash}${smoke}${sparkles}`
+export const RYUK = `${cat}<g transform="translate(${VIAL} 0)"><g class="slide"><g class="drops"><g class="tip">${vial}</g>${sparkles}</g></g></g>${splash}`
 
 const PATS = [5.7, 6.5]
 const PUSH = 10
 const OFF = 10.9
 const CRASH = 11.5
+/** When the vial is whole again on the floor, and when it is back at the height of the shelf. */
+const WHOLE = 17
+const ASHORE = 20.6
 export const RYUK_CSS = [
-  `.puddle,.drop,.smoke{opacity:0}`,
+  `.puddle,.drop,.sparkles{opacity:0}`,
   `.tail{transform-origin:-34px -9px;animation:tail 4s ease-in-out infinite}@keyframes tail{50%{transform:rotate(7deg)}}`,
   loop("arm", [[[0, 4.8], turn(0)], [5.3, turn(-50)], ...PATS.flatMap((at): Step[] => [[at, turn(-60)], [at + 0.35, turn(-50)]]), [[8, 9.6], turn(-46)], [PUSH, turn(-58)], [OFF, turn(-66)], [11.3, turn(-60)], [12, turn(0)], [T, turn(0)]], "10px -58px"),
   loop("fore", [[[0, 4.8], turn(0)], [5.3, turn(-48)], ...PATS.flatMap((at): Step[] => [[at, turn(0)], [at + 0.35, turn(-42)]]), [[8, 9.6], turn(-52)], [PUSH, turn(0)], [OFF, turn(4)], [11.3, turn(-20)], [12, turn(0)], [T, turn(0)]], "11px -31px"),
   loop("lean", [[[0, 4.8], reach(0)], [[5.4, 7], reach(4)], [[8, 9.6], reach(1)], [PUSH, reach(4)], [OFF, reach(8)], [[11.6, 13], reach(6)], [[13.8, T], reach(0)]]),
-  loop("head", [[[0, 3], turn(0)], [[3.6, 7], turn(5)], [[7.5, 9.2], turn(-4)], [[9.6, OFF], turn(4)], [[11.5, 13], turn(15)], [[13.6, 14.6], turn(-3)], [[15, 16], turn(-9)], [[16.6, 17], turn(9)], [[18.6, 20], turn(1)], [[20.8, T], turn(0)]], "12px -82px"),
-  loop("face", [[[0, 3], move(0, 0)], [[3.4, 7], move(7, 2)], [[7.3, 9.2], move(0, 0)], [[9.5, OFF], move(7, 2)], [[11.4, 13], move(8, 5)], [[13.4, 16], move(0, 0)], [16.5, move(8, 4)], [[18.6, 20], move(7, -2)], [[20.5, T], move(0, 0)]]),
+  loop("head", [[[0, 3], turn(0)], [[3.6, 7], turn(5)], [[7.5, 9.2], turn(-4)], [[9.6, OFF], turn(4)], [[11.5, 13], turn(15)], [[13.6, 14.6], turn(-3)], [[15, 16], turn(-9)], [[16.4, WHOLE], turn(13)], [ASHORE, turn(1)], [ASHORE + 1.2, turn(5)], [[23.2, T], turn(0)]], "12px -82px"),
+  loop("face", [[[0, 3], move(0, 0)], [[3.4, 7], move(7, 2)], [[7.3, 9.2], move(0, 0)], [[9.5, OFF], move(7, 2)], [[11.4, 13], move(8, 5)], [[13.4, 16], move(0, 0)], [[16.4, WHOLE], move(8, 5)], [ASHORE, move(8, -1)], [ASHORE + 1.2, move(7, 1)], [[23.2, T], move(0, 0)]]),
   loop("lids", [[[0, 1.5, 1.74, 8.2, 8.44, 14.1, 14.34, 14.5, 14.74, 21.2, 21.44, T], "transform:none"], [[1.62, 8.32, 14.22, 14.62, 21.32], "transform:scaleY(.08)"]], "0 -105px"),
-  loop("slide", [[[0, PATS[0]], move(0, 0)], [[PATS[0] + 0.15, PATS[1]], move(1, 0)], [[PATS[1] + 0.15, PUSH], move(2, 0)], [OFF, move(14, 0)], [[CRASH, 18], move(LAND - VIAL, 0)], [[18.1, T], move(0, 0)]], "0 0", "linear"),
-  loop("drops", [[[0, OFF], "transform:none;opacity:1;animation-timing-function:cubic-bezier(.5,0,.9,.6)"], [CRASH, move(0, FALL, ";opacity:1")], [CRASH + 0.02, move(0, FALL, ";opacity:0")], [18, move(0, FALL, ";opacity:0")], [18.1, move(0, -8, ";opacity:0")], [19, move(0, -8, ";opacity:1")], [[19.6, T], "transform:none;opacity:1"]]),
-  loop("tip", [...PATS.flatMap((at, i): Step[] => [[i ? at : [0, at], turn(0)], [at + 0.12, turn(8 + i * 3)], [at + 0.3, turn(-4)], [at + 0.45, turn(2)], [at + 0.6, turn(0)]]), [PUSH + 0.5, turn(0)], [OFF, turn(28)], [CRASH, turn(150)], [18, turn(0)], [18.1, "transform:scale(.4)"], [19, "transform:scale(1.080)"], [[19.4, T], turn(0)]], "0 -26px", "linear"),
-  loop("puddle", [[[0, CRASH - 0.02], "opacity:0;transform:scale(.2)"], [[CRASH + 0.2, 16], "opacity:1;transform:none"], [17.4, "opacity:1;transform:scale(.1,.3)"], [[17.5, T], "opacity:0;transform:scale(.1)"]]),
+  loop("slide", [[[0, PATS[0]], move(0, 0)], [[PATS[0] + 0.15, PATS[1]], move(1, 0)], [[PATS[1] + 0.15, PUSH], move(2, 0)], [OFF, move(14, 0)], [CRASH, move(LAND - VIAL, 0)], [ASHORE - 0.9, move(LAND - VIAL, 0, ";animation-timing-function:ease-in-out")], [[ASHORE + 0.5, T], move(0, 0)]], "0 0", "linear"),
+  loop("drops", [[[0, OFF], "transform:none;opacity:1;animation-timing-function:cubic-bezier(.5,0,.9,.6)"], [CRASH, move(0, FALL, ";opacity:1")], [CRASH + 0.02, move(0, FALL, ";opacity:0")], [WHOLE - 0.8, move(0, FALL, ";opacity:0")], [WHOLE, move(0, FALL, ";opacity:1;animation-timing-function:cubic-bezier(.3,.1,.7,.9)")], [ASHORE, move(0, -10, ";opacity:1")], [[ASHORE + 1.2, T], "transform:none;opacity:1"]]),
+  loop("tip", [...PATS.flatMap((at, i): Step[] => [[i ? at : [0, at], turn(0)], [at + 0.12, turn(8 + i * 3)], [at + 0.3, turn(-4)], [at + 0.45, turn(2)], [at + 0.6, turn(0)]]), [PUSH + 0.5, turn(0)], [OFF, turn(28)], [CRASH, turn(150)], [CRASH + 0.1, "transform:scale(.3)"], [WHOLE - 0.8, "transform:scale(.3)"], [[WHOLE, T], turn(0)]], "0 -26px", "linear"),
+  loop("puddle", [[[0, CRASH - 0.02], "opacity:0;transform:scale(.2)"], [[CRASH + 0.2, 15], "opacity:1;transform:none"], [WHOLE - 0.4, "opacity:1;transform:scale(.1,.3)"], [[WHOLE - 0.3, T], "opacity:0;transform:scale(.1)"]]),
   loop("drop", [[[0, CRASH - 0.02], "opacity:0;transform:none"], [CRASH, "opacity:1;transform:none;animation-timing-function:ease-out"], [CRASH + 0.35, "opacity:1;transform:translate(var(--x),var(--y));animation-timing-function:ease-in"], [CRASH + 0.75, "opacity:0;transform:translate(calc(var(--x)*1.3),4px)"], [T, "opacity:0"]]),
-  loop("smoke", [[[0, 16], "opacity:0;transform:scale(.2)"], [16.8, move(-3, -14, ";opacity:1")], [17.5, move(6, -60, ";opacity:1")], [18.2, move(VIAL - LAND + 6, -FALL + 4, ";opacity:1")], [18.7, move(VIAL - LAND, -FALL - 2, " scale(1.250);opacity:.9")], [19.4, move(VIAL - LAND, -FALL - 14, " scale(1.700);opacity:0")], [T, "opacity:0"]]),
-  loop("sparkles", [[[0, 18.6], "opacity:0;transform:scale(.3)"], [19.2, "opacity:1;transform:none"], [20.2, "opacity:0;transform:scale(1.300) rotate(20deg)"], [T, "opacity:0"]], "0 -26px"),
+  loop("sparkles", [[[0, 16], "opacity:0"], [[16.8, 21.6], "opacity:1"], [[22.6, T], "opacity:0"]]),
+  `.gleam{animation:gleam 1.850s ease-in-out infinite}@keyframes gleam{from,to{opacity:0;transform:scale(.2)}50%{opacity:1;transform:rotate(45deg)}}`,
 ].join("")

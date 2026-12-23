@@ -23,7 +23,7 @@ type Group = {
   projects: Project[]
 }
 
-/** The cards on the table, private projects included: of those only the name is shown, and they are the ones that turn over. */
+/** The cards on the table, private projects included: of those only the name is shown, and they have a lock on their back. */
 export const GROUPS: Group[] = [
   {
     name: "Hackathons", family: "hackathon", projects: [

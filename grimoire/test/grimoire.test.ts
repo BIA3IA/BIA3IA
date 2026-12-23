@@ -9,7 +9,7 @@ const { awake, count, lastYear, local, newcomers, repoOf } = await import("../sr
 const { contributions, lastTouched, readSquares } = await import("../src/github.ts")
 const { hasIcon, icon, motionCss } = await import("../src/icons.ts")
 const { isFull, moonOf } = await import("../src/moon.ts")
-const { deck, places } = await import("../src/cards.ts")
+const { deck, places, turns } = await import("../src/cards.ts")
 const { potions } = await import("../src/shelf.ts")
 const { files, pictures, writeReadme } = await import("../src/readme.ts")
 
@@ -148,14 +148,28 @@ test("every project has its own drawing and its own card, which opens it", () =>
   }
 })
 
+/** The keyhole on the back of a card. */
+const LOCK = /d="M56 87a6/
+
+test("cards turn over by chance, never twice at once, and in the end they rest", () => {
+  const all = PROJECTS.map((_, i) => turns(i + 1))
+  assert.equal(new Set(all.map(String)).size, PROJECTS.length)
+  for (const moments of all) {
+    assert.ok(moments.length > 4 && moments[0] < 36 && moments.at(-1)! < 300)
+    for (const [i, at] of moments.slice(1).entries()) assert.ok(at - moments[i] > 5)
+  }
+})
+
 test("the guide has the paragraph that private cards open", () => {
   assert.match(readFileSync(new URL("../README.md", import.meta.url), "utf8"), /^## Cards that turn over$/m)
 })
 
-test("only the private cards turn over", () => {
+test("every card turns over, and only the private ones have a lock", () => {
   const drawn = files(EMPTY)
   for (const { name, href } of PROJECTS) for (const variant of ["", "-phone"]) {
-    assert.equal(/class="alive back"/.test(drawn.get(`card-${slug(name)}${variant}.svg`)!), !href, name + variant)
+    const card = drawn.get(`card-${slug(name)}${variant}.svg`)!
+    assert.match(card, /class="turn".*class="back"/s, name + variant)
+    assert.equal(LOCK.test(card), !href, name + variant)
   }
 })
 
@@ -206,14 +220,14 @@ test("a new public repository gets a card by itself", () => {
   assert.equal(newcomers(Array.from({ length: 30 }, (_, i) => `me/${i}`), []).length, 7)
 })
 
-test("a repository that becomes private loses its link and turns over", async () => {
+test("a repository that becomes private loses its link and gets a lock", async () => {
   const project = PROJECTS.find(({ href }) => repoOf(href))!
   const repo = repoOf(project.href)!
   fakeGitHub({ sealedVisible: true, touched: Object.fromEntries(PROJECTS.flatMap(({ href }) => repoOf(href) ?? []).filter((name) => name !== repo).map((name) => [name, []])) })
   assert.deepEqual((await count()).closed, [repo])
   const metrics = { ...EMPTY, closed: [repo] }
   assert.ok(!writeReadme(metrics).includes(`"${project.href}"`) && writeReadme(EMPTY).includes(`"${project.href}"`))
-  assert.match(files(metrics).get(`card-${slug(project.name)}.svg`)!, /class="alive back"/)
+  assert.match(files(metrics).get(`card-${slug(project.name)}.svg`)!, LOCK)
 })
 
 test("every day of the year has its star", () => {

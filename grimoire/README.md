@@ -16,10 +16,10 @@ The root `README.md` and everything in `out/` are overwritten on every run.
 
 - **The sky.** There is a star for each day of the last year, bigger when I did more. The moon has tonight's phase,
   computed from the main terms in Meeus, *Astronomical Algorithms*.
-- **The cards.** A card with a repository behind it glows for two weeks after my last commit on its default branch. A
-  new public repository of mine gets a card on the next run, with an arcana that nobody has yet and an eye as its
-  drawing. There is room for seven like that, the newest ones. If a repository becomes private its card loses the link
-  and starts to turn over, and if it comes back public it opens again.
+- **The cards.** A card with a repository behind it glows for two weeks after my last commit on its default branch,
+  with two lights that run along its edge. A new public repository of mine gets a card on the next run, with an arcana
+  that nobody has yet and an eye as its drawing. There is room for seven like that, the newest ones. If a repository
+  becomes private its card loses the link and gets a lock on its back, and if it comes back public it opens again.
 - **The dragons.** In the cave each one has the number of my commits in its repository. When the moon is full their eyes
   burn.
 - **The potions.** They are the six PoliNetwork repositories where I merged the most pull requests. The level is my part
@@ -42,8 +42,8 @@ hackathons, hearts for Tommi, and there the order in `config.ts` is the number o
 
 ## Cards that turn over
 
-If a card brought you here, its project is private. There is nothing to open, so now and then it turns over and shows a
-lock. All the other cards open their project.
+All the cards turn over now and then, each at its own moments. A public one has a moon on its back, and a click opens
+its project. If a card brought you here it has a lock instead: its project is private, so there is nothing to open.
 
 ## Links in a picture
 

@@ -2,22 +2,22 @@ import { BOTTLES, ORG } from "../config.ts"
 import type { Tile } from "./cards.ts"
 import type { Guild } from "./github.ts"
 import type { Metrics } from "./metrics.ts"
-import { fade, NIGHT } from "./night.ts"
+import { fade, NIGHT, star } from "./night.ts"
 import { EDGE, FALL, RYUK, RYUK_CSS, RYUK_DEFS } from "./ryuk.ts"
 import { type Format, measure, n, outline, paragraph, type Picture, text } from "./svg.ts"
 
 const HREF = `https://github.com/${ORG}`
 const WORDS = ["My student association. I keep its papers and write its software.", "The fuller the bottle, the more of it I made."]
 
-/** Glass with its bottom centre at (0, 0). The label has the height of its middle, its width at most and its tilt. */
-type Bottle = { color: string; top: number; neck: number; glass: string; shine: string; label: [y: number, width: number, tilt: number] }
+/** Glass with its bottom centre at (0, 0). The tint is the colour of its sparkles. The label has the height of its middle, its width at most and its tilt. */
+type Bottle = { color: string; tint: string; top: number; neck: number; glass: string; shine: string; label: [y: number, width: number, tilt: number] }
 const SHAPES: Bottle[] = [
-  { color: "#ad74f7", top: -104, neck: -78, glass: "M-9-104V-78C-34-68-42-50-42-36C-42-12-24 0 0 0S42-12 42-36C42-50 34-68 9-78V-104Z", shine: "M-32-46V-26", label: [-37, 72, -3] },
-  { color: "#3f9df2", top: -112, neck: -78, glass: "M-9-112V-78L-38-10C-40-4-37 0-31 0H31C37 0 40-4 38-10L9-78V-112Z", shine: "M-29-20V-14", label: [-20, 62, 2] },
-  { color: "#ef5f77", top: -126, neck: -104, glass: "M-9-126V-104C-22-98-25-90-25-80V-8Q-25 0-17 0H17Q25 0 25-8V-80C25-90 22-98 9-104V-126Z", shine: "M-18-30V-16", label: [-52, 50, -2] },
-  { color: "#f06bc0", top: -98, neck: -74, glass: "M-9-98V-74H-28Q-37-74-37-65V-9Q-37 0-28 0H28Q37 0 37-9V-65Q37-74 28-74H9V-98Z", shine: "M-30-17V-9", label: [-38, 68, 2] },
-  { color: "#ff8a3d", top: -118, neck: -92, glass: "M-8-118V-92C-14-74-36-54-36-30C-36-10-20 0 0 0S36-10 36-30C36-54 14-74 8-92V-118Z", shine: "M-22-54L-26-46", label: [-32, 64, -2] },
-  { color: "#7f8cff", top: -106, neck: -84, glass: "M-9-106V-84C-32-80-28-62-20-52C-40-44-42 0-26 0H26C42 0 40-44 20-52C28-62 32-80 9-84V-106Z", shine: "M-27-20V-10", label: [-30, 58, 3] },
+  { color: "#ad74f7", tint: "#e2c9ff", top: -104, neck: -78, glass: "M-9-104V-78C-34-68-42-50-42-36C-42-12-24 0 0 0S42-12 42-36C42-50 34-68 9-78V-104Z", shine: "M-32-46V-26", label: [-37, 72, -3] },
+  { color: "#3f9df2", tint: "#b9deff", top: -112, neck: -78, glass: "M-9-112V-78L-38-10C-40-4-37 0-31 0H31C37 0 40-4 38-10L9-78V-112Z", shine: "M-29-20V-14", label: [-20, 62, 2] },
+  { color: "#ef5f77", tint: "#ffc2cc", top: -126, neck: -104, glass: "M-9-126V-104C-22-98-25-90-25-80V-8Q-25 0-17 0H17Q25 0 25-8V-80C25-90 22-98 9-104V-126Z", shine: "M-18-30V-16", label: [-52, 50, -2] },
+  { color: "#f06bc0", tint: "#ffc8ea", top: -98, neck: -74, glass: "M-9-98V-74H-28Q-37-74-37-65V-9Q-37 0-28 0H28Q37 0 37-9V-65Q37-74 28-74H9V-98Z", shine: "M-30-17V-9", label: [-38, 68, 2] },
+  { color: "#ff8a3d", tint: "#ffd2b0", top: -118, neck: -92, glass: "M-8-118V-92C-14-74-36-54-36-30C-36-10-20 0 0 0S36-10 36-30C36-54 14-74 8-92V-118Z", shine: "M-22-54L-26-46", label: [-32, 64, -2] },
+  { color: "#7f8cff", tint: "#cdd3ff", top: -106, neck: -84, glass: "M-9-106V-84C-32-80-28-62-20-52C-40-44-42 0-26 0H26C42 0 40-44 20-52C28-62 32-80 9-84V-106Z", shine: "M-27-20V-10", label: [-30, 58, 3] },
 ]
 
 /** A paper label. Long names go on two lines at a hyphen, and then they get smaller. */
@@ -36,14 +36,16 @@ function label(name: string, [y, most, tilt]: Bottle["label"]): string {
 
 /** A potion, as full as my part of the merged pull requests of its repository. */
 function potion({ repo, mine, total }: Guild, i: number): string {
-  const { color, top, neck, glass, shine, label: place } = SHAPES[i % SHAPES.length]
+  const { color, tint, top, neck, glass, shine, label: place } = SHAPES[i % SHAPES.length]
   const level = neck * (0.06 + 0.94 * (total ? Math.min(1, mine / total) : 0))
   const bubbles = [0, 1, 2, 3].map((k) => `<circle class="bubble" style="--by:${n(level + 6)}px;animation-delay:-${n(k * 1.1 + i * 0.37)}s" cx="${-14 + k * 10}" cy="-3" r="${n(1.5 + (k % 3) * 0.8)}" fill="#fff" opacity=".55"/>`).join("")
+  const gleams = [[-37, -66, 8.5], [30, -84, 10], [40, -48, 7], [-41, -14, 7], [-20, top + 12, 7], [22, -10, 8], [-24, -22, 6], [36, -112, 6]].map(([x, y, size], k) =>
+    `<path class="gleam" style="transform-origin:${x}px ${y}px;animation-delay:-${n((k * 1.61 + i * 0.83) % 3.8)}s" fill="${k % 2 ? "#fff" : tint}" d="${star(x, y, size)}"/>`).join("")
   return `<defs><radialGradient id="halo"><stop stop-color="${color}" stop-opacity=".3"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient><clipPath id="glass"><path d="${glass}"/></clipPath></defs>`
-    + `<ellipse cy="-36" rx="46" ry="62" fill="url(#halo)"/><path d="${glass}" fill="#cfc4ee" fill-opacity=".09"/><g clip-path="url(#glass)"><path class="wave" style="animation-delay:-${n(i * 0.7)}s" fill="${color}" d="M-90 ${n(level)}q11-5 22 0${"t22 0".repeat(7)}V4H-90Z"/>`
+    + `<ellipse class="halo" cy="-36" rx="46" ry="62" fill="url(#halo)"/><path d="${glass}" fill="#cfc4ee" fill-opacity=".09"/><g clip-path="url(#glass)"><path class="wave" style="animation-delay:-${n(i * 0.7)}s" fill="${color}" d="M-90 ${n(level)}q11-5 22 0${"t22 0".repeat(7)}V4H-90Z"/>`
     + `<rect x="-50" y="${n(level + 8)}" width="34" height="140" fill="#fff" opacity=".13"/><path opacity=".2" d="M10 4C30-10 34-40 26-80H60V4Z"/>${bubbles}</g>`
     + `<path d="${glass}" fill="none" stroke="#ddd3f2" stroke-width="1.700" stroke-linejoin="round"/><path fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" opacity=".65" d="${shine}"/>`
-    + `<path fill="#a9764a" stroke="#6b4527" d="M-7 ${top + 5}L-8 ${top - 10}H8L7 ${top + 5}Z"/><path stroke="#ddd3f2" stroke-width="3.400" stroke-linecap="round" d="M-11 ${top}H11"/><path fill="none" stroke="#caa56a" stroke-width="2" d="M-9 ${neck + 2}H9"/>${label(repo.split("/")[1], place)}`
+    + `<path fill="#a9764a" stroke="#6b4527" d="M-7 ${top + 5}L-8 ${top - 10}H8L7 ${top + 5}Z"/><path stroke="#ddd3f2" stroke-width="3.400" stroke-linecap="round" d="M-11 ${top}H11"/><path fill="none" stroke="#caa56a" stroke-width="2" d="M-9 ${neck + 2}H9"/>${gleams}${label(repo.split("/")[1], place)}`
 }
 
 /** A bunch of lavender that hangs from a shelf. */
@@ -59,8 +61,10 @@ const SCROLL = `<path stroke="#8a6b45" stroke-width="1.200" fill="none" d="M20 6
   + `<path class="sign" pathLength="1" fill="none" stroke="#5a3fb0" stroke-width="1.500" stroke-linecap="round" d="M52 76C56 62 64 64 60 74C58 82 52 78 60 74C66 70 68 72 67 77C70 70 74 71 73 77C77 69 82 71 80 77C88 70 92 72 90 78C100 72 112 76 128 73"/>`
   + `<circle cx="158" cy="82" r="10" fill="#8d2b4f"/><circle cx="158" cy="82" r="6.500" fill="none" stroke="#c65f85"/><path fill="#c65f85" d="M160 77.500a5 5 0 1 0 0 9a4.300 4.300 0 0 1 0-9Z"/>`
   + `<g class="quill"><path fill="#f3edf9" d="M0 0C6-14 18-30 38-36C34-18 20-6 0 0Z"/><path fill="none" stroke="#9c86d6" d="M-3 3L30-29M10-9L22-10M16-16L28-18"/></g>`
+/** Between a signature and the next the quill floats in the air, up and down seven times. */
+const HOVER = Array.from({ length: 15 }, (_, i) => `${n(13 + i * 5.75)}%{transform:${i % 2 ? `translate(${i % 4 === 1 ? 145 : 136}px,69px) rotate(${i % 4 === 1 ? 15 : 5}deg)` : `translate(140px,55px) rotate(${i % 4 ? 2 : 13}deg)`}}`).join("")
 const SCROLL_CSS = `.sign{stroke-dasharray:1;animation:sign 40s linear infinite}@keyframes sign{0%,2.500%{stroke-dashoffset:1}10%,94%{stroke-dashoffset:0;opacity:1}96.500%{stroke-dashoffset:0;opacity:0}96.750%{stroke-dashoffset:1;opacity:0}to{stroke-dashoffset:1}}`
-  + `.quill{transform:translate(140px,66px) rotate(10deg);animation:quill 40s ease-in-out infinite}@keyframes quill{0%,2.500%,to{transform:translate(54px,74px)}4%{transform:translate(61px,68px) rotate(-8deg)}5.500%{transform:translate(68px,75px) rotate(4deg)}7%{transform:translate(80px,71px) rotate(-6deg)}8.500%{transform:translate(92px,76px) rotate(3deg)}10%{transform:translate(130px,72px)}11.500%,94%{transform:translate(140px,66px) rotate(10deg)}}`
+  + `.quill{transform:translate(140px,66px) rotate(10deg);animation:quill 40s ease-in-out infinite}@keyframes quill{0%,2.500%,to{transform:translate(54px,74px)}4%{transform:translate(61px,68px) rotate(-8deg)}5.500%{transform:translate(68px,75px) rotate(4deg)}7%{transform:translate(80px,71px) rotate(-6deg)}8.500%{transform:translate(92px,76px) rotate(3deg)}10%{transform:translate(130px,72px)}${HOVER}}`
 
 type Plank = { y: number; right: number; brackets: number[]; herbs: [x: number, length: number][] }
 /** The whole room. The pictures of the section are windows on it, so they always match at the edges. */
@@ -99,7 +103,7 @@ function view(room: Room, width: number, [x, y, w, h]: [number, number, number, 
   return { width: w, height: h, body, css: css + (body.includes('class="herb"') ? ".herb{animation:herb 6s ease-in-out infinite}@keyframes herb{from,to{transform:rotate(-2deg)}50%{transform:rotate(3deg)}}" : "") }
 }
 
-const POTION_CSS = ".wave{animation:wave 3.600s linear infinite}@keyframes wave{to{transform:translateX(44px)}}.bubble{animation:bubble 4.400s linear infinite}@keyframes bubble{85%{opacity:.55}to{transform:translateY(var(--by));opacity:0}}"
+const POTION_CSS = ".gleam{animation:gleam 3.800s ease-in-out infinite}@keyframes gleam{from,60%,to{opacity:0;transform:scale(.2)}30%{opacity:1;transform:rotate(45deg)}}.halo{animation:halo 5s ease-in-out infinite}@keyframes halo{50%{opacity:.5}}.wave{animation:wave 3.600s linear infinite}@keyframes wave{to{transform:translateX(44px)}}.bubble{animation:bubble 4.400s linear infinite}@keyframes bubble{85%{opacity:.55}to{transform:translateY(var(--by));opacity:0}}"
 
 /** The repositories with a bottle: those with something of mine, the ones with more of my work first. */
 export const potions = ({ guild }: Pick<Metrics, "guild">) => guild.filter(({ mine }) => mine > 0).sort((a, b) => b.mine - a.mine).slice(0, BOTTLES)
