@@ -205,7 +205,7 @@ export function places(count: number, { cell, most }: { cell: number; most: numb
   })
 }
 
-const PRIVATE = `https://github.com/${LOGIN}/${LOGIN}/tree/main/grimoire#cards-that-turn-over`
+const PRIVATE = `https://github.com/${LOGIN}/${LOGIN}/tree/main/lair#cards-that-turn-over`
 const MINE = `https://github.com/${LOGIN}?tab=repositories`
 const table = (width: number, height: number): Picture => ({ width, height, body: `<rect width="${n(width)}" height="${height}" fill="${NIGHT.deck}"/>` })
 

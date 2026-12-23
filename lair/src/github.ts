@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process"
 import { LOGIN, ORG } from "../config.ts"
 
-/** GRIMOIRE_TOKEN can also read the private repositories of the dragons, GITHUB_TOKEN only the public ones. */
-let token = process.env.GRIMOIRE_TOKEN || process.env.GITHUB_TOKEN
+/** LAIR_TOKEN can also read the private repositories of the dragons, GITHUB_TOKEN only the public ones. */
+let token = process.env.LAIR_TOKEN || process.env.GITHUB_TOKEN
 const publicToken = process.env.GITHUB_TOKEN
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -17,12 +17,12 @@ async function graphql<T>(query: string, variables: Record<string, unknown> = {}
     try {
       const response = await fetch("https://api.github.com/graphql", {
         method: "POST",
-        headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "user-agent": "grimoire" },
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "user-agent": "lair" },
         body: JSON.stringify({ query, variables }),
         signal: AbortSignal.timeout(30_000),
       })
       if (response.status === 401 && publicToken && token !== publicToken) {
-        console.warn("GRIMOIRE_TOKEN was refused, it has probably expired. Going on with public data only.")
+        console.warn("LAIR_TOKEN was refused, it has probably expired. Going on with public data only.")
         token = publicToken
         continue
       }
