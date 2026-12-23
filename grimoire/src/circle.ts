@@ -1,7 +1,7 @@
 import { DRAGONS, GROUPS, LOGIN, type Project } from "../config.ts"
 import { CAT_CSS, walkingCat } from "./cat.ts"
 import { eyeColor } from "./dragons.ts"
-import { rune } from "./icons.ts"
+import { RUNE_CSS, rune } from "./icons.ts"
 import { lastYear, type Metrics, starStep, total } from "./metrics.ts"
 import { MOON_DEFS, moon, moonOf } from "./moon.ts"
 import { type Format, measure, n, paragraph, type Picture, text, thousands, wrap } from "./svg.ts"
@@ -54,19 +54,20 @@ const meet = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top <
 const NAME = { size: 17.5, face: "h", anchor: "middle" } as const
 const LEADING = 17.5
 
-type Spot = { project: Spell; x: number; y: number; radius: number; lines: string[]; label?: Box }
+type Spot = { project: Spell; back: boolean; x: number; y: number; radius: number; lines: string[]; label?: Box }
 
 /** Where every rune goes. On a phone the names would be too small to read, so the runes are larger and have none. */
 export function spots(phone: boolean): Spot[][] {
   return RINGS.map(({ ring, orbit, start }) => {
     const projects = CIRCLE.filter((group) => group.ring === ring).flatMap((group) => group.projects)
+    const back = ring === 2
     return projects.map((project, i) => {
       const [x, middle] = polar(start + i / projects.length, orbit)
-      if (phone) return { project, x, y: middle, radius: 37, lines: [] }
+      if (phone) return { project, back, x, y: middle, radius: 37, lines: [] }
       const lines = wrap(project.name, 104, NAME)
       const y = middle - (lines.length * LEADING) / 2
       const wide = Math.max(...lines.map((line) => measure(line, NAME))) / 2 + 6
-      return { project, x, y, radius: 27, lines, label: { left: x - wide, top: y + 27, right: x + wide, bottom: y + 27 + lines.length * LEADING + 8 } }
+      return { project, back, x, y, radius: 27, lines, label: { left: x - wide, top: y + 27, right: x + wide, bottom: y + 27 + lines.length * LEADING + 8 } }
     })
   })
 }
@@ -121,7 +122,7 @@ function circle(metrics: Metrics, phone: boolean, window: Box): string {
   // The lines stop before a rune and its name.
   const holes = visible.map(({ x, y, radius, label }) => `<circle cx="${n(x)}" cy="${n(y)}" r="${radius + 4}"/>`
     + (label ? `<rect x="${n(label.left)}" y="${n(label.top)}" width="${n(label.right - label.left)}" height="${n(label.bottom - label.top)}" rx="6"/>` : "")).join("")
-  const drawn = visible.map(({ project, x, y, radius, lines }) => rune(x, y, radius, project.icon, project.tint)
+  const drawn = visible.map(({ project, back, x, y, radius, lines }) => rune(x, y, radius, project.icon, project.tint, back)
     + lines.map((line, i) => text(x, y + radius + LEADING + i * LEADING, line, NAME)).join("")).join("")
 
   return ring(RIM, "s-ink", phone ? 2.4 : 1.4) + ring(BAND, "s-line", 0.8)
@@ -137,7 +138,7 @@ export function drawTile(metrics: Metrics, { phone, width }: Format, tile: Tile)
   const window = { left, top, right: left + tile.width * CELL, bottom: top + tile.height * CELL }
   return {
     width: (width * tile.width) / COLUMNS, height: (width * tile.height) / COLUMNS,
-    body: `<g transform="scale(${scale}) translate(${-left} ${-top})">${circle(metrics, phone, window)}</g>`,
+    css: RUNE_CSS, body: `<g transform="scale(${scale}) translate(${-left} ${-top})">${circle(metrics, phone, window)}</g>`,
   }
 }
 
@@ -157,7 +158,7 @@ export function drawTop(metrics: Metrics, { phone, width }: Format): Picture {
   const window = { left: -HALF, top: -HALF, right: HALF, bottom: height - HALF }
   const body = title + words.svg + numbers + `<g transform="translate(${width / 2} ${start + HALF * scale}) scale(${scale})">${circle(metrics, phone, window)}`
     + `<g class="walk"><g class="turn">${walkingCat(0, -RIM, phone ? 0.95 : 0.62)}</g></g></g>`
-  const css = `${CAT_CSS}.walk{transform:rotate(-20deg);animation:walk 50s linear infinite}.turn{animation:turn 50s step-end infinite}`
+  const css = `${CAT_CSS}${RUNE_CSS}.walk{transform:rotate(-20deg);animation:walk 50s linear infinite}.turn{animation:turn 50s step-end infinite}`
     + `@keyframes walk{0%,100%{transform:rotate(-29deg)}49%,50%{transform:rotate(29deg)}99%{transform:rotate(-29deg)}}@keyframes turn{0%,99.500%{transform:scaleX(1)}49.500%{transform:scaleX(-1)}}`
   return { width, height: start + height * scale, css, body }
 }
@@ -168,12 +169,12 @@ export function drawBottom(metrics: Metrics, { phone, width }: Format): Picture 
   const top = LAST * CELL - HALF
   const body = `<g transform="translate(${width / 2} ${-top * scale}) scale(${scale})">${circle(metrics, phone, { left: -HALF, top, right: HALF, bottom: HALF })}</g>`
   let bottom = (HALF - top) * scale
-  if (!phone) return { width, height: bottom, body }
+  if (!phone) return { width, height: bottom, css: RUNE_CSS, body }
   const names = CIRCLE.map((group) => {
     const title = text(0, bottom + 36, group.name, { size: 23, face: "h" })
     const list = paragraph(0, bottom + 59, width, group.projects.map((project) => plain(project.name)).join(" · "), { size: 16.5, color: "muted" }, 21)
     bottom = list.bottom + 4
     return title + list.svg
   }).join("")
-  return { width, height: bottom + 4, body: body + names }
+  return { width, height: bottom + 4, css: RUNE_CSS, body: body + names }
 }

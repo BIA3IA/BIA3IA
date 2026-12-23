@@ -18,7 +18,8 @@ circle shows its name and a click opens the list of my repositories. A new drago
 
 GitHub ignores links inside a picture, so the circle is cut into about thirty pictures that touch each other, and each
 one has its own link. [src/tiles.ts](./src/tiles.ts) decides the cuts so that every rune stays under the link of its
-project. The cat cannot walk from one picture to another, so it goes back and forth on the top one.
+project. The cat cannot walk from one picture to another, so it goes back and forth on the top one. The rims of
+the runes turn, but the runes stay where they are, because their links could not follow them.
 
 The moon in the middle is tonight's. Its phase is computed, not downloaded, from the main terms in Meeus, *Astronomical
 Algorithms*.

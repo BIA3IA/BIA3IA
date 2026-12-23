@@ -35,13 +35,16 @@ export function icon(name: string, size: number, tint?: string): string {
   return `<path class="s-ink"${tint ? ` style="stroke:${tint}"` : ""} transform="scale(${n(scale)})" stroke-width="${n(1.5 / scale)}" stroke-linecap="round" stroke-linejoin="round" d="${ICONS[name]}"/>`
 }
 
+/** The rims turn like cogs, one ring of the circle against the next. Every tick is like the others, so a rune cut in two still matches. */
+export const RUNE_CSS = `.cog{animation:cog 48s linear infinite}.against{animation-direction:reverse}@keyframes cog{to{transform:rotate(360deg)}}`
+
 /** A small magic circle with a project inside. */
-export function rune(x: number, y: number, radius: number, name: string, tint?: string): string {
+export function rune(x: number, y: number, radius: number, name: string, tint?: string, back = false): string {
   const ticks = Array.from({ length: 24 }, (_, i) => {
     const angle = (i / 24) * Math.PI * 2
     const at = (r: number) => `${n(Math.cos(angle) * r)} ${n(Math.sin(angle) * r)}`
-    return `M${at(radius - 3.5)}L${at(radius)}`
+    return `M${at(radius - 5)}L${at(radius)}`
   }).join("")
-  return `<g transform="translate(${n(x)} ${n(y)})"><circle class="s-violet" r="${n(radius)}" stroke-width="1.3"/><circle class="s-violet" r="${n(radius - 3.5)}" stroke-width=".6"/>`
-    + `<path class="s-violet" stroke-width=".7" d="${ticks}"/>${icon(name, radius * 1.13, tint)}</g>`
+  return `<g transform="translate(${n(x)} ${n(y)})"><circle class="s-violet" r="${n(radius)}" stroke-width="1.3"/><circle class="s-violet" r="${n(radius - 5)}" stroke-width=".6"/>`
+    + `<path class="s-violet cog${back ? " against" : ""}" stroke-width="1" d="${ticks}"/>${icon(name, radius * 1.08, tint)}</g>`
 }
