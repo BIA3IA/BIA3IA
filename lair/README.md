@@ -1,13 +1,13 @@
-# How the grimoire works
+# How the lair works
 
 The profile page is made of SVG files drawn by a small TypeScript program with no dependencies. A
-[GitHub Action](../.github/workflows/grimoire.yml) runs it twice a day: it counts again, draws everything again and
+[GitHub Action](../.github/workflows/lair.yml) runs it twice a day: it counts again, draws everything again and
 commits the pictures that changed.
 
 ```sh
-node grimoire/main.ts            # count and draw, needs Node 24 and a logged in gh
-node grimoire/main.ts --cached   # draw again from the last count, without network
-node --test grimoire/test/*.test.ts
+node lair/main.ts            # count and draw, needs Node 24 and a logged in gh
+node lair/main.ts --cached   # draw again from the last count, without network
+node --test lair/test/*.test.ts
 ```
 
 The root `README.md` and everything in `out/` are overwritten on every run.
@@ -75,7 +75,7 @@ floats back up whole, and after 24 seconds he starts again. [src/ryuk.ts](./src/
 - Of the private repositories only the dragons are read, and only the number of my commits is kept, merges left out.
 
 The token of the Action cannot see private repositories, so without anything else those counts stay at their last known
-value. To keep them moving, add a repository secret called `GRIMOIRE_TOKEN`: a fine-grained token limited to the three
+value. To keep them moving, add a repository secret called `LAIR_TOKEN`: a fine-grained token limited to the three
 dragons, with read-only access to contents and metadata. If it expires, the page goes back to the last known values and
 the rest keeps updating.
 
@@ -90,7 +90,7 @@ each dragon is there twice, in a far layer and in a near one, and only one of th
 test says whether two layers are still enough for their bodies.
 
 A new dragon needs a line in [config.ts](./config.ts), its colours and a seed in [src/dragons.ts](./src/dragons.ts),
-its colours, horns and round in [src/wings.ts](./src/wings.ts), and then `node grimoire/bake.ts` once. That makes the
+its colours, horns and round in [src/wings.ts](./src/wings.ts), and then `node lair/bake.ts` once. That makes the
 bitmaps of its scales and of its iris, which are too many shapes to draw at every frame, and it needs `rsvg-convert` and
 ImageMagick. The face of
 the moon is a bitmap for the same reason, made by the same script. On a desktop the cave has room for three, so a
