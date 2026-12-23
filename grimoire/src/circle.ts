@@ -1,8 +1,8 @@
-import { DRAGONS, GROUPS, LOGIN, type Project } from "../config.ts"
+import { DRAGONS, type Family, GROUPS, LOGIN, type Project } from "../config.ts"
 import { BLACK_CAT_CSS, CAT_CSS, EMBER, livingCat } from "./cat.ts"
 import { eyeColor } from "./dragons.ts"
 import { RUNE_CSS, rune } from "./icons.ts"
-import { lastYear, type Metrics, moodOf, starStep, total } from "./metrics.ts"
+import { lastYear, type Metrics, type Mood, moodOf, starStep, total } from "./metrics.ts"
 import { MOON_DEFS, moon, moonOf } from "./moon.ts"
 import { COLUMN, type Format, measure, n, paragraph, type Picture, text, thousands, wrap } from "./svg.ts"
 import { COLUMNS, cut, type Target, type Tile } from "./tiles.ts"
@@ -10,29 +10,33 @@ import { COLUMNS, cut, type Target, type Tile } from "./tiles.ts"
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const WORDS = "I build small things for my friends, bigger ones for my student association, and too many of both after midnight."
 
-type Spell = Project & { tint?: string }
-const MACHINES = { name: "Dragons", ring: 1, projects: DRAGONS.map(({ id, repo }): Spell => ({ name: repo.split("/")[1], icon: "eye", tint: eyeColor(id) })) }
-const CIRCLE: { name: string; ring: number; projects: Spell[] }[] = [MACHINES, ...GROUPS]
+/** A dragon has a colour of its own, everything else has the one of its family. */
+type Spell = Project & { family: Family | "dragon"; color: string }
+const MACHINES = { name: "Dragons", ring: 1, family: "dragon", projects: DRAGONS.map(({ id, repo }): Spell => ({ name: repo.split("/")[1], icon: "eye", family: "dragon", color: eyeColor(id) })) } as const
+export const CIRCLE = [MACHINES, ...GROUPS.map((group) => ({ ...group, projects: group.projects.map((project): Spell => ({ ...project, family: group.family, color: `var(--${group.family})` })) }))]
 const plain = (name: string) => name.replace(/\.$/, "")
 
 /** What the private projects and everything that is not a project open. */
 export const ELSEWHERE = `https://github.com/${LOGIN}?tab=repositories`
 
-/** Around the moon, between the rays: how far out each ring is and where it starts, in turns from the top. */
+/**
+ * Around the moon, between the rays: how far out each ring is and where it starts, in turns from the top. The odd numbers
+ * were searched for, so that no rune touches a name and every rune fits in a picture of its own. The tests check both.
+ */
 export const RINGS = [
-  { ring: 1, orbit: 118, start: 0 },
-  { ring: 2, orbit: 205, start: 1 / 16 },
-  { ring: 3, orbit: 312, start: 0 },
+  { ring: 1, orbit: 113, start: 0.077 },
+  { ring: 2, orbit: 215.3, start: 0.048 },
+  { ring: 3, orbit: 316.8, start: 0.008 },
 ]
 
 /** The circle is always laid out in these units, and is as wide as the page. */
 const RIM = 421
-const HALF = 427
+export const HALF = 427
 const BAND = RIM - 24
-const CELL = (HALF * 2) / COLUMNS
+export const CELL = (HALF * 2) / COLUMNS
 /** The rows with something to click. The strips above and below them are two pictures as wide as the page. */
-const FIRST = 9
-const LAST = COLUMNS - FIRST
+export const FIRST = 9
+export const LAST = COLUMNS - FIRST
 
 /** The whole calendar, a few days more than a year, because that is the total GitHub shows on the profile. */
 const contributionsIn = (metrics: Metrics) => [thousands(total(Object.values(metrics.days))), "contributions in a year"]
@@ -44,23 +48,58 @@ export const describeCircle = (metrics: Metrics) =>
 
 const polar = (turn: number, radius: number) => [Math.cos((turn - 0.25) * Math.PI * 2) * radius, Math.sin((turn - 0.25) * Math.PI * 2) * radius]
 const point = (turn: number, radius: number) => polar(turn, radius).map(n).join(" ")
-/** Drawn clockwise from the top, which is today. */
-const ring = (radius: number, style: string, stroke: number, delay = 0) =>
-  `<circle class="draw ${style}" style="animation-delay:${n(delay)}s" r="${n(radius)}" stroke-width="${stroke}" pathLength="1" transform="rotate(-90)"/>`
 
-type Box = { left: number; top: number; right: number; bottom: number }
+type Hidden = (x: number, y: number) => boolean
+/** Something drawn in one stroke: where the pen is at every moment from 0 to 1, and the path between two of them. */
+type Line = { at: (moment: number) => number[]; path: (from: number, to: number) => string; length: number; start: number; seconds: number }
+/** Clockwise from the top, which is today. */
+const ring = (radius: number, start: number): Line =>
+  ({ at: (moment) => polar(moment, radius), path: (from, to) => `M${point(from, radius)}A${n(radius)} ${n(radius)} 0 0 1 ${point(to, radius)}`, length: radius * Math.PI * 2, start, seconds: 1.7 })
+function straight([x1, y1]: number[], [x2, y2]: number[], start: number, seconds: number): Line {
+  const at = (moment: number) => [x1 + (x2 - x1) * moment, y1 + (y2 - y1) * moment]
+  return { at, path: (from, to) => `M${at(from).map(n).join(" ")}L${at(to).map(n).join(" ")}`, length: Math.hypot(x2 - x1, y2 - y1), start, seconds }
+}
+
+/**
+ * Only the parts of a line that can be seen, each drawn when the pen gets there. A mask would be simpler, but then
+ * every picture has to draw the whole circle again at every frame, and the page stutters.
+ */
+function trace({ at, path, length, start, seconds }: Line, hidden: Hidden): string {
+  const steps = Math.ceil(length)
+  let drawn = ""
+  let from = -1
+  for (let i = 0; i <= steps; i++) {
+    const [x, y] = at(i / steps)
+    const seen = !hidden(x, y)
+    if (seen && from < 0) from = i
+    // An arc cannot be longer than half a circle, so a long line is drawn in thirds.
+    if (from < 0 || (seen && i < steps && i - from < steps / 3)) continue
+    const to = seen ? i : i - 1
+    if (to > from) drawn += `<path style="animation:draw ${n(((to - from) / steps) * seconds)}s linear ${n(start + (from / steps) * seconds)}s backwards" pathLength="1" d="${path(from / steps, to / steps)}"/>`
+    from = seen ? i : -1
+  }
+  return drawn
+}
+
+export type Box = { left: number; top: number; right: number; bottom: number }
 const around = (x: number, y: number, radius: number): Box => ({ left: x - radius, top: y - radius, right: x + radius, bottom: y + radius })
 const meet = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 
 const NAME = { size: 17.5, face: "h", anchor: "middle" } as const
 const LEADING = 17.5
 
-type Spot = { project: Spell; back: boolean; x: number; y: number; radius: number; lines: string[]; label?: Box }
+export type Spot = { project: Spell; back: boolean; x: number; y: number; radius: number; lines: string[]; label?: Box }
+
+/** The lines stop before a rune and its name. */
+export const under = (all: Spot[]): Hidden => (x, y) => all.some((spot) => Math.hypot(x - spot.x, y - spot.y) < spot.radius + 4
+  || (spot.label && x > spot.label.left && x < spot.label.right && y > spot.label.top && y < spot.label.bottom))
 
 /** Where every rune goes. On a phone the names would be too small to read, so the runes are larger and have none. */
 export function spots(phone: boolean): Spot[][] {
   return RINGS.map(({ ring, orbit, start }) => {
-    const projects = CIRCLE.filter((group) => group.ring === ring).flatMap((group) => group.projects)
+    const groups = CIRCLE.filter((group) => group.ring === ring).map((group) => group.projects)
+    // Around the moon a dragon sits between two hackathons, so that their triangles cross.
+    const projects = ring === 1 ? groups[0].flatMap((_, i) => groups.map((group) => group[i])) : groups.flat()
     const back = ring === 2
     return projects.map((project, i) => {
       const [x, middle] = polar(start + i / projects.length, orbit)
@@ -99,7 +138,28 @@ export const labelOf = (href: string) => {
 
 /** How far a rune shines beyond its rim. */
 const GLOW = 17
-const LIT = `<defs><radialGradient id="lit"><stop offset=".45" style="stop-color:var(--violet)" stop-opacity=".62"/><stop offset="1" style="stop-color:var(--violet)" stop-opacity="0"/></radialGradient></defs>`
+export const lit = (family: string) => `<radialGradient id="lit-${family}"><stop offset=".45" style="stop-color:var(--${family})" stop-opacity=".62"/><stop offset="1" style="stop-color:var(--${family})" stop-opacity="0"/></radialGradient>`
+
+/** Where the lines of the circle meet a rune: on its ring, between the drawing and the name. */
+const knot = ({ y, x, lines }: Spot) => [x, y + (lines.length * LEADING) / 2]
+
+/** One star for every family, in its colour. Between two dragons the line goes from the colour of one to the colour of the other. */
+export function stars(all: Spot[], phone: boolean, hidden: Hidden): string {
+  const drawn = [...Map.groupBy(all, ({ project }) => project.family)].map(([family, members]) => {
+    if (members.length < 2) return ""
+    const step = starStep(members.length)
+    const seconds = 1.7 / members.length
+    return members.map((_, i) => {
+      const [from, to] = [members[(i * step) % members.length], members[((i + 1) * step) % members.length]]
+      const lines = trace(straight(knot(from), knot(to), 0.9 + i * seconds, seconds), hidden)
+      if (!lines || family !== "dragon") return lines && `<g class="s-${family}">${lines}</g>`
+      const [[x1, y1], [x2, y2]] = [knot(from), knot(to)].map((at) => at.map(n))
+      return `<linearGradient id="scale-${i}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset=".2" stop-color="${from.project.color}"/><stop offset=".8" stop-color="${to.project.color}"/></linearGradient>`
+        + `<g fill="none" stroke="url(#scale-${i})">${lines}</g>`
+    }).join("")
+  }).join("")
+  return drawn && `<g stroke-width="${phone ? 2 : 1.2}" stroke-opacity=".75">${drawn}</g>`
+}
 
 /**
  * The circle draws itself when the page opens: the rim, the year, the stars, then the runes from the outside in, and
@@ -109,13 +169,24 @@ const LIT = `<defs><radialGradient id="lit"><stop offset=".45" style="stop-color
 const FIRST_RUNE = 1.5
 const NEXT_RUNE = 0.075
 const LAST_RUNE = FIRST_RUNE + NEXT_RUNE * CIRCLE.flatMap((group) => group.projects).length
-const SUMMON_CSS = `.draw{animation:draw 1.700s ease-in-out backwards}@keyframes draw{from{stroke-dasharray:1 1;stroke-dashoffset:1}to{stroke-dasharray:1 1;stroke-dashoffset:0}}`
+const SUMMON_CSS = `@keyframes draw{from{stroke-dasharray:1 1;stroke-dashoffset:1}to{stroke-dasharray:1 1;stroke-dashoffset:0}}`
   + `.show{animation:show .7s ease-out backwards}@keyframes show{from{opacity:0}}`
   + `.flash{opacity:0;animation:flash .9s ease-out}@keyframes flash{0%{opacity:0;transform:scale(.6)}25%{opacity:1}100%{opacity:0;transform:scale(1.350)}}`
 const after = (seconds: number) => `style="animation-delay:${n(seconds)}s"`
 
+/** A rune with its name, lit or dim according to its mood. */
+export function drawRune(spot: Spot, mood: Mood, seconds: number): string {
+  const { project, back, x, y, radius, lines } = spot
+  const start = after(seconds)
+  return `<g style="color:${project.color}"><g class="show${mood === "awake" ? " quick" : mood === "asleep" ? " asleep" : ""}" ${start}>`
+    + (mood === "awake" ? `<circle cx="${n(x)}" cy="${n(y)}" r="${radius + GLOW}" fill="url(#lit-${project.family})"/>` : "")
+    + rune(x, y, radius, project.icon, project.family === "dragon", back)
+    + `${lines.map((line, i) => text(x, y + radius + LEADING + i * LEADING, line, mood === "asleep" ? { ...NAME, color: "muted" } : NAME)).join("")}</g>`
+    + `<g transform="translate(${n(x)} ${n(y)})"><circle class="flash s-own" ${start} r="${radius}" stroke-width="3"/></g></g>`
+}
+
 /** What can be seen of the circle through a window, so that a piece does not carry the whole drawing. */
-function circle(metrics: Metrics, phone: boolean, window: Box): string {
+export function circle(metrics: Metrics, phone: boolean, window: Box): string {
   // The year goes clockwise around the rim and today is at the top.
   const year = lastYear(metrics)
   const most = Math.max(1, ...year.map((day) => day.count))
@@ -133,30 +204,20 @@ function circle(metrics: Metrics, phone: boolean, window: Box): string {
 
   const rings = spots(phone)
   const visible = rings.flat().filter(({ x, y, radius, label }) => meet(window, around(x, y, radius + GLOW)) || (label && meet(window, label)))
-  const stars = rings.map((all) => {
-    const step = starStep(all.length)
-    return `<path class="draw s-line" ${after(0.9)} pathLength="1" stroke-width="${phone ? 1.4 : 0.8}" stroke-linejoin="round" d="M${all.map((_, i) => all[(i * step) % all.length]).map(({ x, y, lines }) => `${n(x)} ${n(y + (lines.length * LEADING) / 2)}`).join("L")}Z"/>`
-  }).join("")
-  // The lines stop before a rune and its name.
-  const holes = visible.map(({ x, y, radius, label }) => `<circle cx="${n(x)}" cy="${n(y)}" r="${radius + 4}"/>`
-    + (label ? `<rect x="${n(label.left)}" y="${n(label.top)}" width="${n(label.right - label.left)}" height="${n(label.bottom - label.top)}" rx="6"/>` : "")).join("")
   const order = rings.toReversed().flat()
-  const drawn = visible.map((spot) => {
-    const { project, back, x, y, radius, lines } = spot
-    const mood = moodOf(metrics, project.href)
-    const start = after(FIRST_RUNE + NEXT_RUNE * order.indexOf(spot))
-    return `<g class="show${mood === "awake" ? " quick" : mood === "asleep" ? " asleep" : ""}" ${start}>`
-      + (mood === "awake" ? `<circle cx="${n(x)}" cy="${n(y)}" r="${radius + GLOW}" fill="url(#lit)"/>` : "")
-      + rune(x, y, radius, project.icon, project.tint, back)
-      + `${lines.map((line, i) => text(x, y + radius + LEADING + i * LEADING, line, mood === "asleep" ? { ...NAME, color: "muted" } : NAME)).join("")}</g>`
-      + `<g transform="translate(${n(x)} ${n(y)})"><circle class="flash s-violet" ${start} r="${radius}" stroke-width="3"/></g>`
-  }).join("")
-  const shining = visible.some(({ project }) => moodOf(metrics, project.href) === "awake")
+  const drawn = visible.map((spot) => drawRune(spot, moodOf(metrics, spot.project.href), FIRST_RUNE + NEXT_RUNE * order.indexOf(spot))).join("")
+  const shining = [...new Set(visible.filter(({ project }) => moodOf(metrics, project.href) === "awake").map(({ project }) => project.family))]
 
-  return (shining ? LIT : "") + ring(RIM, "s-ink", phone ? 2.4 : 1.4) + ring(BAND, "s-line", 0.8, 0.2)
+  // A little beyond the edges, so that two pictures meet in the middle of a line.
+  const outside: Hidden = (x, y) => x < window.left - 3 || x > window.right + 3 || y < window.top - 3 || y > window.bottom + 3
+  const covered = under(visible)
+  const hidden: Hidden = (x, y) => outside(x, y) || covered(x, y)
+  const orbits = RINGS.map(({ orbit }) => trace(ring(orbit, 0.6), hidden)).join("")
+
+  return (shining.length ? `<defs>${shining.map(lit).join("")}</defs>` : "")
+    + `<g class="s-ink" stroke-width="${phone ? 2.4 : 1.4}">${trace(ring(RIM, 0), outside)}</g><g class="s-line" stroke-width=".8">${trace(ring(BAND, 0.2), outside)}${orbits}</g>`
     + `<g class="show" ${after(1)}><path class="s-line" stroke-width="1" d="${starts}"/><path class="s-violet" stroke-width="${phone ? 2.4 : 1.8}" stroke-linecap="round" d="${rays}"/>${months}</g>`
-    + `<mask id="gaps" maskUnits="userSpaceOnUse" x="-430" y="-430" width="860" height="860"><rect x="-430" y="-430" width="860" height="860" fill="#fff"/>${holes}</mask>`
-    + `<g mask="url(#gaps)">${RINGS.map(({ orbit }) => ring(orbit, "s-line", 0.8, 0.6)).join("")}${stars}</g>`
+    + stars(rings.flat(), phone, hidden)
     + (meet(window, around(0, 0, 64)) ? `${MOON_DEFS}<g class="show" ${after(LAST_RUNE)}>${moon(0, 0, 51, moonOf(metrics.today), "tonight")}</g><circle class="flash s-violet" ${after(LAST_RUNE)} r="54" stroke-width="4"/>` : "") + drawn
 }
 
@@ -198,7 +259,7 @@ export function drawBottom(metrics: Metrics, { phone, width }: Format): Picture 
   let bottom = (HALF - top) * scale
   if (!phone) return { width, height: bottom, css: RUNE_CSS + SUMMON_CSS, body }
   const names = CIRCLE.map((group) => {
-    const title = text(0, bottom + 36, group.name, { size: 23, face: "h" })
+    const title = text(0, bottom + 36, group.name, { size: 23, face: "h", color: group.family === "dragon" ? "ink" : group.family })
     const list = paragraph(0, bottom + 59, width, group.projects.map((project) => plain(project.name)).join(" · "), { size: 16.5, color: "muted" }, 21)
     bottom = list.bottom + 4
     return title + list.svg

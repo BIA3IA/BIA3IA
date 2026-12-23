@@ -12,14 +12,16 @@ const fontFaces = FACES.map((face) => {
   return { used, css: `@font-face{font-display:swap;font-family:${family[0]};font-weight:${weight};src:url(data:font/woff2;base64,${file}) format("woff2")}` }
 })
 
-/** Ink on paper, and one violet. */
+/** Ink on paper and my violet. The last three only colour the families of the circle. */
 const LIGHT = {
   ink: "#211c2a", muted: "#645d70", line: "#9d94ac", faint: "#dcd7e3", violet: "#6d3fa6",
   night: "#2b2438", moon: "#f4eee2", cat: "#211c2a", eye: "#ffd27a",
+  poli: "#2a609c", hackathon: "#1c7f63", tommi: "#c2560a",
 }
 const DARK: typeof LIGHT = {
   ink: "#ece7f2", muted: "#a199ae", line: "#6c637c", faint: "#2e2938", violet: "#b796e2",
   night: "#1b1724", moon: "#e9e3ee", cat: "#ece7f2", eye: "#4a3570",
+  poli: "#7fb2e6", hackathon: "#63cfa6", tommi: "#ff9d47",
 }
 
 export type Theme = "light" | "dark" | "auto"

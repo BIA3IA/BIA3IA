@@ -18,6 +18,8 @@ const ICONS: Record<string, string> = {
   bike: "M-4 9A9 9 0 1 1-22 9A9 9 0 1 1-4 9M22 9A9 9 0 1 1 4 9A9 9 0 1 1 22 9M-13 9L-6-7H8L0 9ZM-6-7L0 9M13 9L7-13H12M-10-11H-3M-6-7L-7.500-11",
   cards: "M-6-18H14V12H-6ZM-6-12L-16-8L-6 18L10 12M4-11C11-5 9 3 4 6C-1 3-3-5 4-11ZM4-5V9",
   wave: "M-14-14H14V14H-14ZM-10 5H-5V-5H1V5H6V-5H10M-14-8H-21M-14 0H-21M-14 8H-21M14-8H21M14 0H21M14 8H21M-7-14V-21M0-14V-21M7-14V-21M-7 14V21M0 14V21M7 14V21",
+  samples: "M-22 16H22M-17 16V8M-8.500 16V-4M0 16V-13M8.500 16V1M17 16V10M-14.500 5.500A2.500 2.500 0 1 1-19.500 5.500A2.500 2.500 0 1 1-14.500 5.500M-6-6.500A2.500 2.500 0 1 1-11-6.500A2.500 2.500 0 1 1-6-6.500M2.500-15.500A2.500 2.500 0 1 1-2.500-15.500A2.500 2.500 0 1 1 2.500-15.500M11-1.500A2.500 2.500 0 1 1 6-1.500A2.500 2.500 0 1 1 11-1.500M19.500 7.500A2.500 2.500 0 1 1 14.500 7.500A2.500 2.500 0 1 1 19.500 7.500",
+  hexagons: "M0-19L9.500-13.500V-2.500L0 3L-9.500-2.500V-13.500ZM-9.500-2.500L0 3V14L-9.500 19.500L-19 14V3ZM9.500-2.500L19 3V14L9.500 19.500L0 14V3ZM-9.500 8.500L0-8L9.500 8.500",
   cookie: "M3-19A19 19 0 1 0 19 3C15 5 11 3 11-1C6 1 1-4 4-9C0-11 0-16 3-19ZM-7-8V-7.700M-11 3V3.300M-2 5V5.300M-5 13V13.300M7 11V11.300M13-14V-13.700M18-8V-7.700",
   console: "M-13-21H13V21H-13ZM-9-17H9V0H-9ZM-6 5V13M-10 9H-2M5 11V11.300M9 7V7.300M-5-5V-9L-3-7H1L3-9V-5C3-2-5-2-5-5",
   mic: "M-7-14C-7-23 7-23 7-14V0C7 9-7 9-7 0ZM-13-2C-13 17 13 17 13-2M0 12V20M-8 20H8M-7-12H-2M-7-6H-2M-19-9V3M19-9V3",
@@ -30,21 +32,25 @@ const ICONS: Record<string, string> = {
 
 export const hasIcon = (name: string) => name in ICONS
 
-export function icon(name: string, size: number, tint?: string): string {
+export function icon(name: string, size: number, own = false): string {
   const scale = size / 48
-  return `<path class="s-ink"${tint ? ` style="stroke:${tint}"` : ""} transform="scale(${n(scale)})" stroke-width="${n(1.5 / scale)}" stroke-linecap="round" stroke-linejoin="round" d="${ICONS[name]}"/>`
+  return `<path class="${own ? "s-own" : "s-ink"}" transform="scale(${n(scale)})" stroke-width="${n(1.5 / scale)}" stroke-linecap="round" stroke-linejoin="round" d="${ICONS[name]}"/>`
 }
 
-/** The rims turn like cogs, one ring of the circle against the next: fast when I am working on the project, not at all when I left it. Every tick is like the others, so a rune cut in two still matches. */
-export const RUNE_CSS = `.cog{animation:cog 48s linear infinite}.quick .cog{animation-duration:16s}.asleep .cog{animation:none}.asleep .drawing{opacity:.5}.against{animation-direction:reverse}@keyframes cog{to{transform:rotate(360deg)}}`
+/**
+ * The rims turn like cogs while the runes appear, one ring of the circle against the next: a whole turn when I am
+ * working on the project, not at all when I left it. Then they stop, because every picture that keeps moving is drawn
+ * again 60 times a second.
+ */
+export const RUNE_CSS = `.cog{animation:cog 1.500s ease-out backwards}.quick .cog{animation:turn 2.500s ease-out backwards}.asleep .cog{animation:none}.drawing,.cog,.quick .cog{animation-delay:inherit}.against{--way:-1}.asleep .drawing{opacity:.5}.s-own{stroke:currentColor;fill:none}@keyframes cog{from{transform:rotate(calc(-120deg*var(--way,1)))}}@keyframes turn{from{transform:rotate(calc(-360deg*var(--way,1)))}}`
 
-/** A small magic circle with a project inside. */
-export function rune(x: number, y: number, radius: number, name: string, tint?: string, back = false): string {
+/** A small magic circle with a project inside, in the text colour of whatever holds it. `own` colours the drawing too. */
+export function rune(x: number, y: number, radius: number, name: string, own = false, back = false): string {
   const ticks = Array.from({ length: 24 }, (_, i) => {
     const angle = (i / 24) * Math.PI * 2
     const at = (r: number) => `${n(Math.cos(angle) * r)} ${n(Math.sin(angle) * r)}`
     return `M${at(radius - 5)}L${at(radius)}`
   }).join("")
-  return `<g class="drawing" transform="translate(${n(x)} ${n(y)})"><circle class="s-violet" r="${n(radius)}" stroke-width="1.3"/><circle class="s-violet" r="${n(radius - 5)}" stroke-width=".6"/>`
-    + `<path class="s-violet cog${back ? " against" : ""}" stroke-width="1" d="${ticks}"/>${icon(name, radius * 1.08, tint)}</g>`
+  return `<g class="drawing" transform="translate(${n(x)} ${n(y)})"><circle class="s-own" r="${n(radius)}" stroke-width="1.3"/><circle class="s-own" r="${n(radius - 5)}" stroke-width=".6"/>`
+    + `<path class="s-own cog${back ? " against" : ""}" stroke-width="1" d="${ticks}"/>${icon(name, radius * 1.08, own)}</g>`
 }

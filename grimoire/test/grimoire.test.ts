@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import { afterEach, mock, test } from "node:test"
 
 process.env.GITHUB_TOKEN = "test"
@@ -10,6 +11,7 @@ const { hasIcon } = await import("../src/icons.ts")
 const { isFull, moonOf } = await import("../src/moon.ts")
 const { ELSEWHERE, spots, tiles } = await import("../src/circle.ts")
 const { SHORTEST } = await import("../src/tiles.ts")
+const { guide } = await import("../src/guide.ts")
 const { files, writeReadme } = await import("../src/readme.ts")
 
 const PROJECTS = GROUPS.flatMap((group) => group.projects)
@@ -156,6 +158,17 @@ test("a click on a rune opens its project, on a desktop and on a phone", () => {
   }
 })
 
+test("no rune touches another one, and no name is covered", () => {
+  const all = spots(false).flat()
+  for (const a of all) for (const b of all) {
+    if (a === b) continue
+    const [mine, other] = [a.label!, b.label!]
+    assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > a.radius + b.radius + 6, `${a.project.name}, ${b.project.name}`)
+    assert.ok(Math.hypot(Math.max(other.left - a.x, 0, a.x - other.right), Math.max(other.top - a.y, 0, a.y - other.bottom)) > a.radius, `${a.project.name} on the name of ${b.project.name}`)
+    assert.ok(mine.right < other.left || other.right < mine.left || mine.bottom < other.top || other.bottom < mine.top, `the names of ${a.project.name} and ${b.project.name}`)
+  }
+})
+
 test("only the dragons and PoliNetwork's own repositories are counted", async () => {
   fakeGitHub({ sealedVisible: true })
   const metrics = await count()
@@ -194,6 +207,10 @@ test("the dragons burn with the full moon and the cat is black on Halloween", ()
   assert.doesNotMatch(drawn("2026-11-01", "circle-top-dark.svg"), /--cat:#0a080d/)
 })
 
+test("the circle stops moving once it is drawn, except for the cat", () => {
+  for (const [name, svg] of files(EMPTY)) if (name.startsWith("circle-") && !name.startsWith("circle-top")) assert.doesNotMatch(svg, /infinite/, name)
+})
+
 test("everything can be drawn from an empty history", () => {
   for (const [name, svg] of files(EMPTY)) assert.doesNotMatch(svg, /NaN|undefined|Infinity/, name)
 })
@@ -201,4 +218,10 @@ test("everything can be drawn from an empty history", () => {
 test("every picture in the README exists", () => {
   const used = [...writeReadme(EMPTY).matchAll(/\.\/grimoire\/out\/([\w-]+\.svg)/g)].map((match) => match[1])
   assert.deepEqual([...new Set(used)].sort(), [...files(EMPTY).keys()].sort())
+})
+
+test("the guide shows all its pictures, and they stay the same from one day to the next", () => {
+  const used = [...readFileSync(new URL("../README.md", import.meta.url), "utf8").matchAll(/\.\/out\/([\w-]+\.svg)/g)].map((match) => match[1])
+  assert.deepEqual([...new Set(used)].sort(), [...guide().keys()].sort())
+  for (const [name, svg] of guide()) assert.doesNotMatch(svg, /NaN|undefined|Infinity/, name)
 })

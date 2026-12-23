@@ -73,6 +73,6 @@ export function lastYear({ days, today }: Pick<Metrics, "days" | "today">): Day[
 /** The jump that draws an n-pointed star in one stroke. Below five points no star exists, so it is a plain polygon. */
 export function starStep(points: number): number {
   const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
-  for (let step = Math.ceil(points / 2) - 1; step > 1; step--) if (step <= points * 0.43 && gcd(points, step) === 1) return step
+  for (let step = Math.ceil(points / 2) - 1; step > 1; step--) if (step <= points * 0.29 && gcd(points, step) === 1) return step
   return 1
 }
