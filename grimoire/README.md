@@ -55,9 +55,9 @@ night, on a light page too.
 The names on the cards are drawn as shapes taken from [fonts/glyphs.json](./fonts/glyphs.json). Thirty pictures with
 their own copy of the font would weigh much more.
 
-The cards take turns to move, a few seconds out of twelve, and after five minutes they rest. The magician, the
-dragons, the potions, Ryuk and the lights around the recent cards never stop. Whoever asked their system for less
-motion gets everything still.
+The cards take turns to move, a few seconds out of twelve, and after five minutes they rest. The dragons, the potions,
+Ryuk and the lights around the recent cards never stop. Whoever asked their system for less motion gets everything
+still.
 
 ## Ryuk
 
