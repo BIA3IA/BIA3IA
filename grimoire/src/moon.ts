@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { n } from "./svg.ts"
 
 export type Phase = {
@@ -45,19 +47,27 @@ const rays = YOUNG.map(([x, y, , reach]) => Array.from({ length: 11 }, (_, i) =>
 }).join("")).join("")
 const dots = (list: number[][], shift: number) => list.map(([x, y, r]) => `M${n(x - r + shift)} ${n(y + shift)}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0-${r * 2} 0`).join("")
 
-/** The face of the moon, once for all the moons of a picture. It has the same colours by day and by night, like the real one. */
-export const MOON_DEFS = `<defs><radialGradient id="ground" cx=".42" cy=".38" r=".68"><stop offset="0" stop-color="#fffaf0"/><stop offset=".6" stop-color="#e9e0dc"/><stop offset="1" stop-color="#b3a5b8"/></radialGradient>`
-  + `<radialGradient id="halo"><stop offset=".78" stop-color="#b796e2" stop-opacity=".5"/><stop offset="1" stop-color="#b796e2" stop-opacity="0"/></radialGradient>`
+/** The full face of the moon. bake.ts makes a bitmap of it: its two filters are too slow to run again at every frame of the sky. */
+export const faceOf = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200"><defs><radialGradient id="ground" cx=".42" cy=".38" r=".68"><stop offset="0" stop-color="#fffaf0"/><stop offset=".6" stop-color="#e9e0dc"/><stop offset="1" stop-color="#b3a5b8"/></radialGradient>`
   + `<filter id="shore" x="-.2" y="-.2" width="1.4" height="1.4"><feTurbulence type="fractalNoise" baseFrequency=".055" numOctaves="4" seed="7"/><feDisplacementMap in="SourceGraphic" scale="17" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="1.300"/></filter>`
-  + `<filter id="dust" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="5" seed="3"/><feColorMatrix values="0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .38 2.6 0 0 0 -1.15"/></filter><filter id="dusk" x="-.3" y="-.3" width="1.6" height="1.6"><feGaussianBlur stdDeviation="4"/></filter>`
-  + `<clipPath id="disc"><circle r="100"/></clipPath><g id="face" clip-path="url(#disc)"><circle r="100" fill="url(#ground)"/>`
+  + `<filter id="dust" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="5" seed="3"/><feColorMatrix values="0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .38 2.6 0 0 0 -1.15"/></filter>`
+  + `<clipPath id="disc"><circle r="100"/></clipPath></defs><g clip-path="url(#disc)"><circle r="100" fill="url(#ground)"/>`
   + `<path fill="#6f6484" opacity=".66" filter="url(#shore)" d="${SEAS}"/><rect x="-100" y="-100" width="200" height="200" opacity=".55" filter="url(#dust)"/><path fill="none" stroke="#fffdf6" stroke-width="1.300" stroke-linecap="round" opacity=".4" d="${rays}"/>`
-  + `<path fill="#6f6484" opacity=".4" d="${dots(OLD, 0)}"/><path fill="#f6efe8" opacity=".45" d="${dots(OLD, 1.4)}"/><path fill="#fffdf6" opacity=".85" d="${dots(YOUNG, 0)}"/></g></defs>`
+  + `<path fill="#6f6484" opacity=".4" d="${dots(OLD, 0)}"/><path fill="#f6efe8" opacity=".45" d="${dots(OLD, 1.4)}"/><path fill="#fffdf6" opacity=".85" d="${dots(YOUNG, 0)}"/></g></svg>`
+
+/** Sunset on the moon is slow: the light fades over a few steps, from its darkest edge to its brightest. */
+const DUSK = [6, 4, 2, 0, -2, -4, -6]
 
 /** A moon with its seas. The dark part is never quite black: the Earth lights it too. `id` is its own in the picture. */
 export function moon(x: number, y: number, radius: number, phase: Phase, id: string): string {
-  return `<g transform="translate(${n(x)} ${n(y)}) scale(${n(radius / 100)})"><circle r="122" fill="url(#halo)" opacity="${n(0.25 + phase.lit * 0.75)}"/>`
-    + `<circle r="100" fill="#1d1729"/><use href="#face" opacity=".13"/>`
-    + `<mask id="${id}" maskUnits="userSpaceOnUse" x="-120" y="-120" width="240" height="240"><path fill="#fff" filter="url(#dusk)" d="${litPath(104, phase)}"/></mask>`
-    + `<g mask="url(#${id})"><use href="#face"/></g></g>`
+  const face = readFileSync(join(import.meta.dirname, "..", "scales", "moon.webp")).toString("base64")
+  const light = DUSK.map((shift, step) => {
+    const lit = Math.min(1, Math.max(0, phase.lit + shift / 200))
+    return `<path fill="#fff" opacity="${n(1 / (DUSK.length - step))}" d="${litPath(104, { ...phase, lit })}"/>`
+  }).join("")
+  return `<defs><radialGradient id="halo"><stop offset=".78" stop-color="#b796e2" stop-opacity=".5"/><stop offset="1" stop-color="#b796e2" stop-opacity="0"/></radialGradient>`
+    + `<image id="face" x="-100" y="-100" width="200" height="200" href="data:image/webp;base64,${face}"/>`
+    + `<mask id="${id}" maskUnits="userSpaceOnUse" x="-120" y="-120" width="240" height="240">${light}</mask></defs>`
+    + `<g transform="translate(${n(x)} ${n(y)}) scale(${n(radius / 100)})"><circle r="122" fill="url(#halo)" opacity="${n(0.25 + phase.lit * 0.75)}"/>`
+    + `<circle r="100" fill="#1d1729"/><use href="#face" opacity=".13"/><g mask="url(#${id})"><use href="#face"/></g></g>`
 }

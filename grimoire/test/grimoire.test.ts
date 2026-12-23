@@ -4,21 +4,18 @@ import { afterEach, mock, test } from "node:test"
 
 process.env.GITHUB_TOKEN = "test"
 delete process.env.GRIMOIRE_TOKEN
-const { DRAGONS, GROUPS } = await import("../config.ts")
-const { count, lastYear, local, moodOf, repoOf, starStep } = await import("../src/metrics.ts")
+const { BOTTLES, DRAGONS, IGNORED, LOGIN, PROJECTS } = await import("../config.ts")
+const { awake, count, lastYear, local, newcomers, repoOf } = await import("../src/metrics.ts")
 const { contributions, lastTouched, readSquares } = await import("../src/github.ts")
 const { hasIcon, icon, motionCss } = await import("../src/icons.ts")
 const { isFull, moonOf } = await import("../src/moon.ts")
-const { CIRCLE, ELSEWHERE, spots, tiles } = await import("../src/circle.ts")
-const { SHORTEST } = await import("../src/tiles.ts")
-const { guide } = await import("../src/guide.ts")
-const { files, writeReadme } = await import("../src/readme.ts")
-
-const PROJECTS = GROUPS.flatMap((group) => group.projects)
+const { deck, places } = await import("../src/cards.ts")
+const { potions } = await import("../src/shelf.ts")
+const { files, sections, writeReadme } = await import("../src/readme.ts")
 
 afterEach(() => mock.restoreAll())
 
-const EMPTY = { today: "2026-12-23", days: {}, sealed: {}, touched: {}, guild: [] }
+const EMPTY = { today: "2026-12-23", days: {}, sealed: {}, touched: {}, fresh: [] as string[], closed: [] as string[], guild: [] as { repo: string; mine: number; total: number }[] }
 
 test("dates are read in Milan, in winter and in summer", () => {
   assert.equal(local("2026-01-31T23:30:00Z"), "2026-02-01")
@@ -49,14 +46,6 @@ test("the profile page is read whole or not at all", () => {
   assert.deepEqual(readSquares("<html>Sign in</html>"), {})
 })
 
-test("the star is always drawn in one stroke", () => {
-  for (let points = 5; points <= 13; points++) {
-    const step = starStep(points)
-    const touched = new Set(Array.from({ length: points }, (_, i) => (i * step) % points))
-    assert.equal(touched.size, points, `${points} points`)
-  }
-})
-
 test("the moon matches the almanac", () => {
   // Total lunar eclipse of 14 March 2025, total solar eclipses of 8 April 2024 and 12 August 2026.
   assert.ok(moonOf("2025-03-13").lit > 0.99)
@@ -76,10 +65,14 @@ function fakeGitHub({ sealedVisible, contentsVisible = true, profile = "", touch
     const { query, variables } = JSON.parse(init.body)
     let data: unknown
     if (query.includes("contributionCalendar")) data = { user: { contributionsCollection: { contributionCalendar: { weeks: [{ contributionDays: [{ date: "2026-12-01", contributionCount: 7 }, { date: "2026-12-02", contributionCount: 0 }] }] } } } }
+    else if (query.includes("isArchived")) data = { user: { repositories: page([
+      { nameWithOwner: `${LOGIN}/brand-new`, isFork: false, isArchived: false }, { nameWithOwner: `${LOGIN}/copied`, isFork: true, isArchived: false },
+      { nameWithOwner: `${LOGIN}/retired`, isFork: false, isArchived: true }, { nameWithOwner: `${LOGIN}/${IGNORED[0]}`, isFork: false, isArchived: false },
+    ]) } }
     else if (query.includes("repositories(")) data = { organization: { repositories: page([{ nameWithOwner: "PoliNetworkOrg/web", isFork: false }, { nameWithOwner: "PoliNetworkOrg/copied", isFork: true }]) } }
     else if (query.includes("issueCount")) data = { mine: { issueCount: 3 }, all: { pullRequests: { totalCount: 4 } } }
     else if (query.includes("r0: repository(")) data = Object.fromEntries([...query.matchAll(/(r\d+): repository\(owner: "(.+?)", name: "(.+?)"\)/g)].map(([, alias, owner, name]) =>
-      [alias, touched[`${owner}/${name}`] === undefined ? null : { defaultBranchRef: { target: { history: { nodes: touched[`${owner}/${name}`].map((committedDate) => ({ committedDate })) } } } }]))
+      [alias, touched[`${owner}/${name}`] === undefined ? null : { isPrivate: name.startsWith("secret"), defaultBranchRef: { target: { history: { nodes: touched[`${owner}/${name}`].map((committedDate) => ({ committedDate })) } } } }]))
     else if (query.includes("{ id }") && !query.includes("repository(")) data = { user: { id: "me" } }
     else {
       const name = `${variables.owner}/${variables.name}`
@@ -122,136 +115,159 @@ test("when the profile page does not answer the last contributions stay", async 
   assert.deepEqual(await contributions({ "2026-12-01": 9 }), { "2026-12-01": 9 })
 })
 
-test("every project has its own drawing and is in the circle", () => {
-  for (const { icon, name } of PROJECTS) assert.ok(hasIcon(icon), name)
-  assert.equal(new Set(PROJECTS.map((project) => project.icon)).size, PROJECTS.length)
-  for (const { name } of PROJECTS) assert.ok(writeReadme(EMPTY).includes(name.replace(/\.$/, "")), name)
-})
-
-test("the pieces of the circle fill every row, and no row is too low for GitHub", () => {
-  const rows = Map.groupBy(tiles(), (tile) => tile.y)
-  let next = Math.min(...rows.keys())
-  for (const [y, row] of rows) {
-    assert.equal(y, next)
-    let x = 0
-    for (const tile of row) {
-      assert.equal(tile.x, x)
-      assert.equal(tile.height, row[0].height)
-      x += tile.width
-    }
-    assert.equal(x, 100)
-    assert.ok(row[0].height >= SHORTEST)
-    next = y + row[0].height
-  }
-  assert.equal(next, 100 - Math.min(...rows.keys()))
-})
-
-test("a click on a rune opens its project, on a desktop and on a phone", () => {
-  for (const { project, x, y, radius, label } of [false, true].flatMap((phone) => spots(phone).flat())) {
-    // The middle of the rune, eight points around it and the middle of the name.
-    const points = [...(label ? [[0, (label.top + label.bottom) / 2 - y]] : []), [0, 0], ...Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4) * radius * 0.6, Math.sin((i * Math.PI) / 4) * radius * 0.6])]
-    for (const [dx, dy] of points) {
-      const [column, row] = [x + dx, y + dy].map((value) => ((value + 427) / 854) * 100)
-      const tile = tiles().find((entry) => column >= entry.x && column < entry.x + entry.width && row >= entry.y && row < entry.y + entry.height)
-      assert.equal(tile?.href, project.href ?? ELSEWHERE, project.name)
-    }
-  }
-})
-
-test("no rune touches another one, and no name is covered", () => {
-  const all = spots(false).flat()
-  for (const a of all) for (const b of all) {
-    if (a === b) continue
-    const [mine, other] = [a.label!, b.label!]
-    assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > a.radius + b.radius + 6, `${a.project.name}, ${b.project.name}`)
-    assert.ok(Math.hypot(Math.max(other.left - a.x, 0, a.x - other.right), Math.max(other.top - a.y, 0, a.y - other.bottom)) > a.radius, `${a.project.name} on the name of ${b.project.name}`)
-    assert.ok(mine.right < other.left || other.right < mine.left || mine.bottom < other.top || other.bottom < mine.top, `the names of ${a.project.name} and ${b.project.name}`)
-  }
-})
-
-test("only the dragons and PoliNetwork's own repositories are counted", async () => {
-  fakeGitHub({ sealedVisible: true })
+test("only the dragons, my new repositories and PoliNetwork's own ones are counted", async () => {
+  fakeGitHub({ sealedVisible: true, touched: { [`${LOGIN}/brand-new`]: ["2026-12-20T10:00:00Z"] } })
   const metrics = await count()
   assert.deepEqual(metrics.sealed, Object.fromEntries(DRAGONS.map(({ repo }) => [repo, 1])))
   assert.deepEqual(metrics.guild, [{ repo: "PoliNetworkOrg/web", mine: 3, total: 4 }])
-})
-
-test("a project is awake for two weeks, asleep after three months, and calm when nobody knows", () => {
-  const mood = (day?: string) => moodOf({ today: "2026-12-23", touched: day ? { "me/thing": day } : {} }, "https://github.com/me/thing")
-  assert.deepEqual(["2026-12-23", "2026-12-09", "2026-12-08", "2026-09-24", "2026-09-23", undefined].map(mood), ["awake", "awake", "calm", "calm", "asleep", "calm"])
-  assert.equal(moodOf({ today: "2026-12-23", touched: {} }), "calm")
-  assert.equal(repoOf("https://example.com/me/thing"), undefined)
+  assert.deepEqual(metrics.fresh, [`${LOGIN}/brand-new`])
+  assert.deepEqual(metrics.touched, { [`${LOGIN}/brand-new`]: "2026-12-20" })
 })
 
 test("the last commits are read in one go, and what cannot be seen is left out", async () => {
-  fakeGitHub({ sealedVisible: true, touched: { "me/new": ["2026-12-20T10:00:00Z"], "me/untouched": [] } })
-  assert.deepEqual(await lastTouched(["me/new", "me/untouched", "me/gone"], "me"), { "me/new": "2026-12-20T10:00:00Z" })
+  fakeGitHub({ sealedVisible: true, touched: { "me/new": ["2026-12-20T10:00:00Z"], "me/untouched": [], "me/secret": ["2026-12-20T10:00:00Z"] } })
+  assert.deepEqual(await lastTouched(["me/new", "me/untouched", "me/secret", "me/gone"], "me"), { "me/new": "2026-12-20T10:00:00Z", "me/untouched": undefined })
   assert.deepEqual(await lastTouched([], "me"), {})
 })
 
-test("the circle shows which projects are awake and which are asleep", () => {
-  const [first, second] = PROJECTS.flatMap(({ href }) => repoOf(href) ?? [])
-  const count = (metrics: typeof EMPTY, found: RegExp) => [...files(metrics)].filter(([name]) => name.endsWith("-dark.svg")).map(([, svg]) => svg.match(found)?.length ?? 0).reduce((a, b) => a + b)
-  assert.equal(count(EMPTY, /class="show (quick|asleep)"/g), 0)
-  const metrics = { ...EMPTY, touched: { [first]: "2026-12-22", [second]: "2025-01-01" } }
-  assert.ok(count(metrics, /class="show quick"/g) > 0)
-  assert.ok(count(metrics, /class="show asleep"/g) > 0)
+const cards = (metrics = EMPTY) => Object.values(deck(metrics)).flat()
+const tiles = (metrics = EMPTY) => sections(metrics).flat()
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "")
+/** Six bottles, more or less full. */
+const GUILD = Array.from({ length: BOTTLES + 2 }, (_, i) => ({ repo: `PoliNetworkOrg/repo-${i}`, mine: 10 * (i + 1), total: 100 }))
+
+test("every project has its own drawing and its own card, which opens it", () => {
+  for (const { icon, name } of PROJECTS) assert.ok(hasIcon(icon), name)
+  assert.equal(new Set(PROJECTS.map((project) => project.icon)).size, PROJECTS.length)
+  assert.equal(new Set(cards().map((card) => card.title)).size, PROJECTS.length)
+  for (const { name, href } of PROJECTS) {
+    const card = tiles().find((tile) => tile.name === `card-${slug(name)}`)
+    assert.ok(card, name)
+    if (href) assert.equal(card.href, href)
+    else assert.match(card.href, /#cards-that-turn-over$/)
+  }
 })
 
-test("the dragons burn with the full moon and the cat is black on Halloween", () => {
+test("the guide has the paragraph that private cards open", () => {
+  assert.match(readFileSync(new URL("../README.md", import.meta.url), "utf8"), /^## Cards that turn over$/m)
+})
+
+test("only the private cards turn over", () => {
+  const drawn = files(EMPTY)
+  for (const { name, href } of PROJECTS) for (const variant of ["", "-phone"]) {
+    assert.equal(/class="alive back"/.test(drawn.get(`card-${slug(name)}${variant}.svg`)!), !href, name + variant)
+  }
+})
+
+test("the pictures fill every row, and no row is too low for GitHub", () => {
+  for (const fresh of [[], ["me/one"], ["me/one", "me/two", "me/three", "me/four", "me/five", "me/six", "me/seven"]]) for (const phone of [false, true]) {
+    for (const section of sections({ ...EMPTY, fresh, guild: GUILD })) {
+      let filled = 0
+      let height = 0
+      for (const tile of section) {
+        const picture = tile.draw({ phone, width: phone ? 350 : 846 })
+        const share = tile.shares[phone ? 1 : 0]
+        const shown = (picture.height / picture.width) * share
+        if (filled === 0) height = shown
+        assert.ok(Math.abs(shown - height) < 0.02, `${tile.name} is as tall as its row`)
+        // A line of text is 24 px high, and a lower row would leave a gap under it.
+        assert.ok(picture.height >= 24, `${tile.name} is ${picture.height} high`)
+        filled += share
+        assert.ok(filled < 100.001, `${tile.name} goes to a new line`)
+        if (filled > 99.999) filled = 0
+      }
+      assert.equal(filled, 0, `${section[0].name}: the last row is not full`)
+    }
+  }
+})
+
+test("cards are dealt in rows as even as possible", () => {
+  const rows = (count: number) => {
+    const result: number[] = []
+    let filled = 100
+    for (const { share } of places(count, { cell: 14, most: 7 })) {
+      if (filled > 99.99) { result.push(0); filled = 0 }
+      result[result.length - 1]++
+      filled += share
+    }
+    return result
+  }
+  assert.deepEqual([14, 15, 7, 1].map(rows), [[7, 7], [5, 5, 5], [7], [1]])
+})
+
+test("a new public repository gets a card by itself", () => {
+  const known = PROJECTS.flatMap(({ href }) => repoOf(href) ?? [])
+  const fresh = newcomers(["BIA3IA/very-new_thing", ...known, `${LOGIN}/${IGNORED[0]}`, DRAGONS[0].repo], known)
+  assert.deepEqual(fresh, ["BIA3IA/very-new_thing"])
+  const card = cards({ ...EMPTY, fresh }).find(({ project }) => project.name === "Very New Thing")
+  assert.ok(card && !cards().some(({ title }) => title === card.title), "it takes an arcana nobody has")
+  assert.equal(tiles({ ...EMPTY, fresh }).find(({ name }) => name === "card-very-new-thing")?.href, "https://github.com/BIA3IA/very-new_thing")
+  assert.deepEqual(newcomers([`me/${PROJECTS[0].name}`, "me/a-b", "me/a_b"], []), ["me/a-b"], "two cards never have the same file")
+  const arcana = (repos: string[]) => cards({ ...EMPTY, fresh: repos }).find(({ project }) => project.name === "One")?.title
+  assert.equal(arcana(["me/two", "me/one"]), arcana(["me/one"]), "a newer one does not move it")
+  assert.equal(newcomers(Array.from({ length: 30 }, (_, i) => `me/${i}`), []).length, 7)
+})
+
+test("a repository that becomes private loses its link and turns over", async () => {
+  const project = PROJECTS.find(({ href }) => repoOf(href))!
+  const repo = repoOf(project.href)!
+  fakeGitHub({ sealedVisible: true, touched: Object.fromEntries(PROJECTS.flatMap(({ href }) => repoOf(href) ?? []).filter((name) => name !== repo).map((name) => [name, []])) })
+  assert.deepEqual((await count()).closed, [repo])
+  const metrics = { ...EMPTY, closed: [repo] }
+  assert.ok(!writeReadme(metrics).includes(`"${project.href}"`) && writeReadme(EMPTY).includes(`"${project.href}"`))
+  assert.match(files(metrics).get(`card-${slug(project.name)}.svg`)!, /class="alive back"/)
+})
+
+test("every day of the year has its star", () => {
+  for (const name of ["sky.svg", "sky-phone.svg"]) assert.equal(files(EMPTY).get(name)!.match(/fill="#efe6ff" opacity/g)?.length, 365)
+})
+
+test("a card glows for two weeks after a commit", () => {
+  const glows = (day?: string) => awake({ today: "2026-12-23", touched: day ? { "me/thing": day } : {} }, "https://github.com/me/thing")
+  assert.deepEqual(["2026-12-23", "2026-12-09", "2026-12-08", undefined].map(glows), [true, true, false, false])
+  assert.equal(awake({ today: "2026-12-23", touched: {} }), false)
+  assert.equal(repoOf("https://example.com/me/thing"), undefined)
+  const project = PROJECTS.find(({ href }) => repoOf(href))!
+  const name = `card-${slug(project.name)}.svg`
+  assert.notEqual(files({ ...EMPTY, touched: { [repoOf(project.href)!]: "2026-12-22" } }).get(name), files(EMPTY).get(name))
+})
+
+test("the bottles are the repositories where I made the most, and open them", () => {
+  assert.deepEqual(potions({ guild: GUILD }).map(({ mine }) => mine), [80, 70, 60, 50, 40, 30])
+  assert.equal(potions({ guild: [{ repo: "PoliNetworkOrg/none", mine: 0, total: 9 }] }).length, 0)
+  assert.equal(tiles({ ...EMPTY, guild: GUILD }).find(({ name }) => name === "potion-1")?.href, "https://github.com/PoliNetworkOrg/repo-7")
+})
+
+test("the dragons burn with the full moon", () => {
   assert.ok(isFull(moonOf("2026-12-24")) && !isFull(moonOf("2026-12-10")))
-  const drawn = (today: string, name: string) => files({ ...EMPTY, today }).get(name)!
-  assert.match(drawn("2026-12-24", "dragons-dark.svg"), /class="fire"/)
-  assert.doesNotMatch(drawn("2026-12-10", "dragons-dark.svg"), /class="fire"/)
-  assert.match(drawn("2026-10-31", "circle-top-dark.svg"), /--cat:#0a080d/)
-  assert.doesNotMatch(drawn("2026-11-01", "circle-top-dark.svg"), /--cat:#0a080d/)
-})
-
-test("nothing in the circle moves without a pause, except for the cat", () => {
-  for (const [name, svg] of files(EMPTY)) if (name.startsWith("circle-") && !name.startsWith("circle-top")) assert.doesNotMatch(svg, /infinite/, name)
+  const dragons = (today: string) => files({ ...EMPTY, today }).get("dragons-dark.svg")!
+  assert.match(dragons("2026-12-24"), /class="fire"/)
+  assert.doesNotMatch(dragons("2026-12-10"), /class="fire"/)
 })
 
 test("every drawing moves a part of itself, unless it is asked to stay still", () => {
   for (const { icon: name } of [...PROJECTS, { icon: "eye" }]) {
-    assert.match(icon(name, 48, false, 6), /class="alive/, name)
+    assert.match(icon(name, 48, 6), /class="alive/, name)
     assert.doesNotMatch(icon(name, 48), /alive|animation/, name)
   }
   assert.equal(motionCss(icon("boat", 48)), "")
-  assert.match(motionCss(icon("boat", 48, false, 6)), /@keyframes tilt/)
-})
-
-test("every rune of the circle comes alive, on a phone too", () => {
-  for (const format of ["dark", "phone"]) {
-    const circle = [...files(EMPTY)].filter(([name]) => name.startsWith("circle-") && name.endsWith(`-${format}.svg`)).map(([, svg]) => svg).join("")
-    const turns = new Set([...circle.matchAll(/<g class="s-(?:ink|own)"[^>]*--wait:([\d.]+)s/g)].map((match) => match[1]))
-    assert.equal(turns.size, CIRCLE.flatMap((group) => group.projects).length, format)
-  }
-})
-
-test("every line between two runes pulses, and only in the circle", () => {
-  const circle = [...files(EMPTY)].filter(([name]) => name.startsWith("circle-") && name.endsWith("-dark.svg")).map(([, svg]) => svg).join("")
-  const pulses = new Set([...circle.matchAll(/class="alive pulse" style="--wait:([\d.]+)s/g)].map((match) => match[1]))
-  assert.equal(pulses.size, CIRCLE.flatMap((group) => group.projects).length)
-  for (const [name, svg] of guide()) assert.doesNotMatch(svg, /\.alive\{/, name)
+  assert.match(motionCss(icon("boat", 48, 6)), /@keyframes tilt/)
 })
 
 test("a picture knows every movement it uses", () => {
-  for (const [name, svg] of files(EMPTY)) {
+  for (const [name, svg] of files({ ...EMPTY, guild: GUILD })) {
     for (const [, motion] of svg.matchAll(/class="alive (\w+)"/g)) assert.ok(svg.includes(`@keyframes ${motion}{`) && svg.includes(".alive{"), `${name}: ${motion}`)
   }
 })
 
 test("everything can be drawn from an empty history", () => {
-  for (const [name, svg] of files(EMPTY)) assert.doesNotMatch(svg, /NaN|undefined|Infinity/, name)
+  for (const metrics of [EMPTY, { ...EMPTY, guild: GUILD, fresh: ["me/one"] }]) {
+    for (const [name, svg] of files(metrics)) assert.doesNotMatch(svg.replace(/base64,[^")]+/g, ""), /NaN|undefined|Infinity/, name)
+  }
 })
 
 test("every picture in the README exists", () => {
-  const used = [...writeReadme(EMPTY).matchAll(/\.\/grimoire\/out\/([\w-]+\.svg)/g)].map((match) => match[1])
-  assert.deepEqual([...new Set(used)].sort(), [...files(EMPTY).keys()].sort())
-})
-
-test("the guide shows all its pictures, and they stay the same from one day to the next", () => {
-  const used = [...readFileSync(new URL("../README.md", import.meta.url), "utf8").matchAll(/\.\/out\/([\w-]+\.svg)/g)].map((match) => match[1])
-  assert.deepEqual([...new Set(used)].sort(), [...guide().keys()].sort())
-  for (const [name, svg] of guide()) assert.doesNotMatch(svg, /NaN|undefined|Infinity/, name)
+  const metrics = { ...EMPTY, guild: GUILD }
+  const used = [...writeReadme(metrics).matchAll(/\.\/grimoire\/out\/([\w-]+\.svg)/g)].map((match) => match[1])
+  assert.deepEqual([...new Set(used)].sort(), [...files(metrics).keys()].sort())
 })

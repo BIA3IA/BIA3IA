@@ -5,6 +5,7 @@ const fonts = join(import.meta.dirname, "..", "fonts")
 const FACES = ["caslon-400", "alegreya-500", "alegreya-700"] as const
 type Face = (typeof FACES)[number]
 const widths: Record<Face, Record<string, number>> = JSON.parse(readFileSync(join(fonts, "widths.json"), "utf8"))
+const glyphs: Record<Face, Record<string, string>> = JSON.parse(readFileSync(join(fonts, "glyphs.json"), "utf8"))
 const fontFaces = FACES.map((face) => {
   const [family, weight] = face.split("-")
   const file = readFileSync(join(fonts, `${face}.woff2`)).toString("base64")
@@ -12,16 +13,14 @@ const fontFaces = FACES.map((face) => {
   return { used, css: `@font-face{font-display:swap;font-family:${family[0]};font-weight:${weight};src:url(data:font/woff2;base64,${file}) format("woff2")}` }
 })
 
-/** Ink on paper and my violet. The last three only colour the families of the circle. */
+/** Ink on paper and my violet. */
 const LIGHT = {
   ink: "#211c2a", muted: "#645d70", line: "#9d94ac", faint: "#dcd7e3", violet: "#6d3fa6",
-  night: "#2b2438", moon: "#f4eee2", cat: "#211c2a", eye: "#ffd27a",
-  poli: "#2a609c", hackathon: "#1c7f63", tommi: "#c2560a",
+  night: "#2b2438", moon: "#f4eee2",
 }
 const DARK: typeof LIGHT = {
   ink: "#ece7f2", muted: "#bbb4c7", line: "#8b819d", faint: "#2e2938", violet: "#b796e2",
-  night: "#1b1724", moon: "#e9e3ee", cat: "#ece7f2", eye: "#4a3570",
-  poli: "#7fb2e6", hackathon: "#63cfa6", tommi: "#ff9d47",
+  night: "#1b1724", moon: "#e9e3ee",
 }
 
 export type Theme = "light" | "dark" | "auto"
@@ -55,13 +54,27 @@ ${body}
 
 export type TextStyle = { size: number; face?: "b" | "h"; color?: keyof typeof LIGHT; anchor?: "middle" | "end" }
 
-export function measure(text: string, { size, face }: TextStyle): number {
-  const table = widths[face === "h" ? "caslon-400" : face === "b" ? "alegreya-700" : "alegreya-500"]
+const faceOf = (face: TextStyle["face"]): Face => (face === "h" ? "caslon-400" : face === "b" ? "alegreya-700" : "alegreya-500")
+
+export function measure(text: string, { size, face }: Omit<TextStyle, "color">): number {
+  const table = widths[faceOf(face)]
   return [...text].reduce((sum, char) => sum + (table[char] ?? 0.55), 0) * size
 }
 
 export function text(x: number, y: number, content: string, { size, face, color = "ink", anchor }: TextStyle): string {
   return `<text x="${n(x)}" y="${n(y)}" class="${face ? `${face} ` : ""}${color}" font-size="${size}"${anchor ? ` text-anchor="${anchor}"` : ""}>${escape(content)}</text>`
+}
+
+/** A centred line drawn as shapes, in the colour of whatever holds it: the small pictures are many, and a font in each would weigh more than all the rest. */
+export function outline(x: number, y: number, content: string, style: Pick<TextStyle, "size" | "face">): string {
+  const face = faceOf(style.face)
+  let at = 0
+  const letters = [...content].map((char) => {
+    const letter = glyphs[face][char] ? `<path transform="translate(${n(at)})" d="${glyphs[face][char]}"/>` : ""
+    at += measure(char, { ...style, size: 1000 })
+    return letter
+  }).join("")
+  return `<g fill="currentColor" transform="translate(${n(x - (at * style.size) / 2000)} ${n(y)}) scale(${(style.size / 1000).toFixed(5)})">${letters}</g>`
 }
 
 export function wrap(content: string, width: number, style: TextStyle): string[] {
@@ -99,5 +112,4 @@ export function intro({ phone, width }: Format, heading: string, sentence: strin
 }
 
 export const thousands = (value: number) => value.toLocaleString("en-US")
-export const percent = (share: number) => `${Math.round(share * 100)}%`
 export const plural = (value: number, noun: string) => `${thousands(value)} ${noun}${value === 1 ? "" : "s"}`

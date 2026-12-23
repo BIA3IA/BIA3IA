@@ -10,29 +10,30 @@ export type Project = {
   icon: string
   /** What a click opens. Private projects have none. */
   href?: string
+  /** For my own projects, the number of its major arcana, from 0 to 21. Without one it takes the first that is free. */
+  card?: number
 }
 
-/** The colours of the circle, in src/svg.ts. The runes of one colour are joined by one star. */
-export type Family = "hackathon" | "poli" | "violet" | "tommi"
+/** The suits of the deck: major arcana for what is mine, swords for university, wands for hackathons, hearts for Tommi. */
+export type Family = "violet" | "poli" | "hackathon" | "tommi"
 
 type Group = {
   name: string
   family: Family
-  ring: 1 | 2 | 3
   projects: Project[]
 }
 
-/** Everything in the magic circle, private projects included: of those only the name is shown. Ring 1 is the one around the moon. */
+/** The cards on the table, private projects included: of those only the name is shown, and they are the ones that turn over. */
 export const GROUPS: Group[] = [
   {
-    name: "Hackathons", family: "hackathon", ring: 1, projects: [
+    name: "Hackathons", family: "hackathon", projects: [
       { name: "Tesseract", icon: "tesseract", href: "https://github.com/viganogabriele/fastweb-ai-hack" },
       { name: "TicketBuddy", icon: "ticket", href: "https://github.com/viganogabriele/ai-service-desk-agent" },
       { name: "StudyQuest", icon: "book", href: "https://github.com/viganogabriele/gdg2026" },
     ],
   },
   {
-    name: "University", family: "poli", ring: 2, projects: [
+    name: "University", family: "poli", projects: [
       { name: "Best Bike Paths", icon: "bike", href: "https://github.com/BIA3IA/Software-Engineering-2" },
       { name: "Codex Naturalis", icon: "cards", href: "https://github.com/Elylo15/Prova-Finale-di-ingegneria-del-Software" },
       { name: "Testbench Generator", icon: "wave", href: "https://github.com/BIA3IA/TestBench-Generator" },
@@ -43,29 +44,29 @@ export const GROUPS: Group[] = [
     ],
   },
   {
-    name: "Websites", family: "violet", ring: 3, projects: [
-      { name: "My Website", icon: "window", href: "https://bia3ia.com" },
-      { name: "Personal Design", icon: "lamp", href: "https://www.personaldesign71.com" },
-      { name: "Residenza Clas Marina", icon: "boat", href: "https://residenzaclasmarina.com" },
+    name: "Websites", family: "violet", projects: [
+      { name: "My Website", icon: "window", card: 1, href: "https://bia3ia.com" },
+      { name: "Personal Design", icon: "lamp", card: 9, href: "https://www.personaldesign71.com" },
+      { name: "Residenza Clas Marina", icon: "boat", card: 19, href: "https://residenzaclasmarina.com" },
     ],
   },
   {
-    name: "Because I wanted them", family: "violet", ring: 3, projects: [
-      { name: "Boh, fame.", icon: "plate", href: "https://github.com/BIA3IA/boh-fame" },
-      { name: "Hair Pin", icon: "pin", href: "https://github.com/BIA3IA/hair_pin" },
-      { name: "Trajecta", icon: "path", href: "https://github.com/BIA3IA/trajecta" },
-      { name: "The Exam", icon: "hourglass", href: "https://github.com/BIA3IA/anxious-deadline" },
-      { name: "MockMe", icon: "braces", href: "https://github.com/BIA3IA/MockMe" },
-      { name: "Biaflix Nebula", icon: "reel", href: "https://github.com/BIA3IA/biaflix-nebula" },
-      { name: "Spendemon", icon: "coin", href: "https://github.com/BIA3IA/spendemon" },
-      { name: "Decision Box", icon: "tomb", href: "https://github.com/BIA3IA/questionable_decision_box" },
-      { name: "Very Normal Place", icon: "house", href: "https://github.com/BIA3IA/very-normal-place" },
-      { name: "BiancaBot", icon: "mic" },
-      { name: "Storico prezzi", icon: "receipt" },
+    name: "Because I wanted them", family: "violet", projects: [
+      { name: "Boh, fame.", icon: "plate", card: 14, href: "https://github.com/BIA3IA/boh-fame" },
+      { name: "Hair Pin", icon: "pin", card: 3, href: "https://github.com/BIA3IA/hair_pin" },
+      { name: "Trajecta", icon: "path", card: 0, href: "https://github.com/BIA3IA/trajecta" },
+      { name: "The Exam", icon: "hourglass", card: 20, href: "https://github.com/BIA3IA/anxious-deadline" },
+      { name: "MockMe", icon: "braces", card: 12, href: "https://github.com/BIA3IA/MockMe" },
+      { name: "Biaflix Nebula", icon: "reel", card: 17, href: "https://github.com/BIA3IA/biaflix-nebula" },
+      { name: "Spendemon", icon: "coin", card: 15, href: "https://github.com/BIA3IA/spendemon" },
+      { name: "Decision Box", icon: "tomb", card: 13, href: "https://github.com/BIA3IA/questionable_decision_box" },
+      { name: "Very Normal Place", icon: "house", card: 16, href: "https://github.com/BIA3IA/very-normal-place" },
+      { name: "BiancaBot", icon: "mic", card: 2 },
+      { name: "Storico prezzi", icon: "receipt", card: 10 },
     ],
   },
   {
-    name: "For Tommi", family: "tommi", ring: 3, projects: [
+    name: "For Tommi", family: "tommi", projects: [
       { name: "tommi.exe", icon: "console" },
       { name: "tommi.txt", icon: "typewriter", href: "https://bia3ia.github.io/tommi-txt/" },
     ],
@@ -74,7 +75,7 @@ export const GROUPS: Group[] = [
 
 export type DragonId = "black" | "white" | "silver"
 
-/** The machines, also in the first ring of the circle under the name of their repository. Their repositories are private, so only the number of commits is kept. */
+/** My machines. Their repositories are private, so only the number of commits is kept. */
 export const DRAGONS: { id: DragonId; repo: string; name: string; place: string; effect: string; agent: string }[] = [
   {
     id: "black", repo: "BIA3IA/DragoNero", name: "Red-Eyes Black Dragon", place: "Cloud server",
@@ -92,5 +93,8 @@ export const DRAGONS: { id: DragonId; repo: string; name: string; place: string;
 
 export const PROJECTS = GROUPS.flatMap((group) => group.projects)
 
-/** How many PoliNetwork repositories get a moon. */
-export const MOONS = 6
+/** My public repositories become cards by themselves. Not these, which have another place or no reason to be here. */
+export const IGNORED = ["BIA3IA", "bia3ia_bia3ia", "tommi-txt", "Fondamenti-Di-Informatica"]
+
+/** How many PoliNetwork repositories get a bottle. */
+export const BOTTLES = 6
