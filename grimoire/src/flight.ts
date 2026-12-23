@@ -3,12 +3,12 @@ import { n } from "./svg.ts"
 
 /** Where something flies: points of x, y and size around a moon at (640, 150), which close into a round. */
 export type Ring = [x: number, y: number, size: number][]
-export type Point = { x: number; y: number; size: number; face: number; tilt: number }
+type Point = { x: number; y: number; size: number; face: number; tilt: number }
 
 /** The steps a round is made of. */
-export const STEPS = 170
+const STEPS = 170
 
-export const wrapped = <T>(list: T[], i: number) => list[(i + list.length) % list.length]
+const wrapped = <T>(list: T[], i: number) => list[(i + list.length) % list.length]
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
 
 /** The round as a smooth curve through the ring, looking ahead and leaning on the way up. */
