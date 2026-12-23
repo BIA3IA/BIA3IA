@@ -42,7 +42,7 @@ export function icon(name: string, size: number, own = false): string {
  * working on the project, not at all when I left it. Then they stop, because every picture that keeps moving is drawn
  * again 60 times a second.
  */
-export const RUNE_CSS = `.cog{animation:cog 1.500s ease-out backwards}.quick .cog{animation:turn 2.500s ease-out backwards}.asleep .cog{animation:none}.drawing,.cog,.quick .cog{animation-delay:inherit}.against{--way:-1}.asleep .drawing{opacity:.5}.s-own{stroke:currentColor;fill:none}@keyframes cog{from{transform:rotate(calc(-120deg*var(--way,1)))}}@keyframes turn{from{transform:rotate(calc(-360deg*var(--way,1)))}}`
+export const RUNE_CSS = `.cog{animation:cog 1.500s ease-out backwards}.quick .cog{animation:spin 2.500s ease-out backwards}.asleep .cog{animation:none}.drawing,.cog,.quick .cog{animation-delay:inherit}.against{--way:-1}.asleep .drawing{opacity:.5}.s-own{stroke:currentColor;fill:none}@keyframes cog{from{transform:rotate(calc(-120deg*var(--way,1)))}}@keyframes spin{from{transform:rotate(calc(-360deg*var(--way,1)))}}`
 
 /** A small magic circle with a project inside, in the text colour of whatever holds it. `own` colours the drawing too. */
 export function rune(x: number, y: number, radius: number, name: string, own = false, back = false): string {

@@ -11,8 +11,8 @@ node --test grimoire/test/*.test.ts
 
 Words, projects and dragons are in [config.ts](./config.ts). A new project needs a line there and a drawing in
 [src/icons.ts](./src/icons.ts), and it finds its own place in the circle. Without an `href` it counts as private: the
-circle shows its name and a click opens the list of my repositories. A new dragon needs its colours in
-[src/dragons.ts](./src/dragons.ts). The pictures on this page come from [src/guide.ts](./src/guide.ts). The root `README.md` and everything in `out/` are overwritten on every run.
+circle shows its name and a click opens the list of my repositories. A new dragon needs its colours and
+a seed in [src/dragons.ts](./src/dragons.ts), then `node grimoire/bake.ts` once to make the bitmap of its scales. The pictures on this page come from [src/guide.ts](./src/guide.ts). The root `README.md` and everything in `out/` are overwritten on every run.
 
 ## The circle
 
@@ -24,7 +24,7 @@ project. The runes never move, because their links could not follow them.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="./out/guide-families-dark.svg"><img src="./out/guide-families-light.svg" width="100%" alt="The runes of each family with the star that joins them"></picture>
 
-Every family has a colour and a star that joins its runes: green for the hackathons, blue for everything I did for the
+Every family has a colour and lines that join its runes: green for the hackathons, blue for everything I did for the
 Politecnico, violet for what is only mine, orange for Tommi. The dragons keep the colour of their eyes, so the lines
 between them fade from one to the other. The family is a word in [config.ts](./config.ts), the colours are in
 [src/svg.ts](./src/svg.ts).
@@ -40,7 +40,8 @@ gets the finished circle at once.
 <picture><source media="(prefers-color-scheme: dark)" srcset="./out/guide-moods-dark.svg"><img src="./out/guide-moods-light.svg" width="100%" alt="Three runes: awake and glowing, calm, asleep and dim"></picture>
 
 A rune glows for two weeks after my last commit on the default branch of its project, and goes dim and still after three
-months without one. Private projects always look the same, because the Action cannot read them.
+months without one. Private projects and the websites always look the same: the Action cannot read the first, and the second
+have no repository to look at.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="./out/guide-cat-dark.svg"><img src="./out/guide-cat-light.svg" width="100%" alt="The cat walks, sits, washes a paw, naps, and is black on Halloween"></picture>
 
