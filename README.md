@@ -8,6 +8,6 @@
 
 <br>
 
-<p><a href="https://github.com/PoliNetworkOrg"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/moons-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/moons-dark.svg"><img src="./grimoire/out/moons-light.svg" width="100%" align="top" alt="My work at PoliNetwork. 247 of the 2,497 pull requests merged in its public repositories came from me. web 43%, backend 29%, admin 23%, live-audience 89%, auth 11%, aule 24%."></picture></a></p>
+<p><a href="https://github.com/PoliNetworkOrg"><picture><source media="(max-width: 640px)" srcset="./grimoire/out/moons-phone.svg"><source media="(prefers-color-scheme: dark)" srcset="./grimoire/out/moons-dark.svg"><img src="./grimoire/out/moons-light.svg" width="100%" align="top" alt="My work at PoliNetwork. How much of each project I made: web 43%, backend 29%, admin 23%, live-audience 89%, auth 11%, aule 24%."></picture></a></p>
 
 <sub>Redrawn twice a day from my git history. <a href="./grimoire#readme">How it works</a></sub>
