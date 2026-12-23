@@ -15,7 +15,7 @@ const { files, sections, writeReadme } = await import("../src/readme.ts")
 
 afterEach(() => mock.restoreAll())
 
-const EMPTY = { today: "2026-12-23", days: {}, sealed: {}, touched: {}, fresh: [] as string[], guild: [] as { repo: string; mine: number; total: number }[] }
+const EMPTY = { today: "2026-12-23", days: {}, sealed: {}, touched: {}, fresh: [] as string[], closed: [] as string[], guild: [] as { repo: string; mine: number; total: number }[] }
 
 test("dates are read in Milan, in winter and in summer", () => {
   assert.equal(local("2026-01-31T23:30:00Z"), "2026-02-01")
@@ -72,7 +72,7 @@ function fakeGitHub({ sealedVisible, contentsVisible = true, profile = "", touch
     else if (query.includes("repositories(")) data = { organization: { repositories: page([{ nameWithOwner: "PoliNetworkOrg/web", isFork: false }, { nameWithOwner: "PoliNetworkOrg/copied", isFork: true }]) } }
     else if (query.includes("issueCount")) data = { mine: { issueCount: 3 }, all: { pullRequests: { totalCount: 4 } } }
     else if (query.includes("r0: repository(")) data = Object.fromEntries([...query.matchAll(/(r\d+): repository\(owner: "(.+?)", name: "(.+?)"\)/g)].map(([, alias, owner, name]) =>
-      [alias, touched[`${owner}/${name}`] === undefined ? null : { defaultBranchRef: { target: { history: { nodes: touched[`${owner}/${name}`].map((committedDate) => ({ committedDate })) } } } }]))
+      [alias, touched[`${owner}/${name}`] === undefined ? null : { isPrivate: name.startsWith("secret"), defaultBranchRef: { target: { history: { nodes: touched[`${owner}/${name}`].map((committedDate) => ({ committedDate })) } } } }]))
     else if (query.includes("{ id }") && !query.includes("repository(")) data = { user: { id: "me" } }
     else {
       const name = `${variables.owner}/${variables.name}`
@@ -125,8 +125,8 @@ test("only the dragons, my new repositories and PoliNetwork's own ones are count
 })
 
 test("the last commits are read in one go, and what cannot be seen is left out", async () => {
-  fakeGitHub({ sealedVisible: true, touched: { "me/new": ["2026-12-20T10:00:00Z"], "me/untouched": [] } })
-  assert.deepEqual(await lastTouched(["me/new", "me/untouched", "me/gone"], "me"), { "me/new": "2026-12-20T10:00:00Z" })
+  fakeGitHub({ sealedVisible: true, touched: { "me/new": ["2026-12-20T10:00:00Z"], "me/untouched": [], "me/secret": ["2026-12-20T10:00:00Z"] } })
+  assert.deepEqual(await lastTouched(["me/new", "me/untouched", "me/secret", "me/gone"], "me"), { "me/new": "2026-12-20T10:00:00Z", "me/untouched": undefined })
   assert.deepEqual(await lastTouched([], "me"), {})
 })
 
@@ -202,7 +202,24 @@ test("a new public repository gets a card by itself", () => {
   const card = cards({ ...EMPTY, fresh }).find(({ project }) => project.name === "Very New Thing")
   assert.ok(card && !cards().some(({ title }) => title === card.title), "it takes an arcana nobody has")
   assert.equal(tiles({ ...EMPTY, fresh }).find(({ name }) => name === "card-very-new-thing")?.href, "https://github.com/BIA3IA/very-new_thing")
+  assert.deepEqual(newcomers([`me/${PROJECTS[0].name}`, "me/a-b", "me/a_b"], []), ["me/a-b"], "two cards never have the same file")
+  const arcana = (repos: string[]) => cards({ ...EMPTY, fresh: repos }).find(({ project }) => project.name === "One")?.title
+  assert.equal(arcana(["me/two", "me/one"]), arcana(["me/one"]), "a newer one does not move it")
   assert.equal(newcomers(Array.from({ length: 30 }, (_, i) => `me/${i}`), []).length, 7)
+})
+
+test("a repository that becomes private loses its link and turns over", async () => {
+  const project = PROJECTS.find(({ href }) => repoOf(href))!
+  const repo = repoOf(project.href)!
+  fakeGitHub({ sealedVisible: true, touched: Object.fromEntries(PROJECTS.flatMap(({ href }) => repoOf(href) ?? []).filter((name) => name !== repo).map((name) => [name, []])) })
+  assert.deepEqual((await count()).closed, [repo])
+  const metrics = { ...EMPTY, closed: [repo] }
+  assert.ok(!writeReadme(metrics).includes(`"${project.href}"`) && writeReadme(EMPTY).includes(`"${project.href}"`))
+  assert.match(files(metrics).get(`card-${slug(project.name)}.svg`)!, /class="alive back"/)
+})
+
+test("every day of the year has its star", () => {
+  for (const name of ["sky.svg", "sky-phone.svg"]) assert.equal(files(EMPTY).get(name)!.match(/fill="#efe6ff" opacity/g)?.length, 365)
 })
 
 test("a card glows for two weeks after a commit", () => {

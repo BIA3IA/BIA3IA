@@ -10,8 +10,8 @@ const state = join(out, "state.json")
 const previous: Metrics | undefined = await readFile(state, "utf8").then(JSON.parse, () => undefined)
 const cached = process.argv.includes("--cached")
 if (cached && !previous) throw new Error("Nothing to redraw yet, run once without --cached")
-// A count saved before `fresh` existed can still be drawn.
-const metrics = cached ? { ...previous!, fresh: previous!.fresh ?? [] } : await count(previous)
+// A count saved before `fresh` and `closed` existed can still be drawn.
+const metrics = cached ? { ...previous!, fresh: previous!.fresh ?? [], closed: previous!.closed ?? [] } : await count(previous)
 
 // Everything is drawn before anything is written, so a failure leaves the last good pictures alone.
 const drawings = files(metrics)

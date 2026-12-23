@@ -104,8 +104,9 @@ function stars(metrics: Metrics, width: number, height: number, free: (x: number
   const year = lastYear(metrics)
   const most = Math.max(1, ...year.map((day) => day.count))
   return year.map(({ count }) => {
-    const [x, y, wait] = [random() * width, random() * height, random() * 6]
-    if (!free(x, y)) return ""
+    let [x, y] = [random() * width, random() * height]
+    while (!free(x, y)) [x, y] = [random() * width, random() * height]
+    const wait = random() * 6
     const power = Math.sqrt(count / most)
     if (power > 0.45) return `<path class="twinkle" style="animation-delay:-${n(wait)}s" fill="#fff6dc" d="${star(x, y, (0.8 + power * 2.6) * 3)}"/>`
     return `<circle cx="${n(x)}" cy="${n(y)}" r="${n(count ? 0.8 + power * 2.6 : 0.5)}" fill="#efe6ff" opacity="${n(count ? 0.55 + power * 0.45 : 0.28)}"/>`

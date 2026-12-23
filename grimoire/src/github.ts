@@ -146,17 +146,17 @@ export async function myCommits(repo: string, id: string): Promise<number | unde
   return nodes.filter((node) => node.parents.totalCount < 2).length
 }
 
-/** When I last committed to the default branch of each repository. Those without a commit of mine, or gone, are left out. */
-export async function lastTouched(repos: string[], id: string): Promise<Record<string, string>> {
+/** When I last committed to the default branch of each public repository, undefined without a commit of mine. Private ones, or gone, are left out. */
+export async function lastTouched(repos: string[], id: string): Promise<Record<string, string | undefined>> {
   if (repos.length === 0) return {}
-  type Data = Record<string, { defaultBranchRef: { target: { history: { nodes: { committedDate: string }[] } } } | null } | null>
+  type Data = Record<string, { isPrivate: boolean; defaultBranchRef: { target: { history: { nodes: { committedDate: string }[] } } } | null } | null>
   const data = await graphql<Data>(`query($id: ID!) { ${repos.map((repo, i) => {
     const [owner, name] = repo.split("/")
-    return `r${i}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) { defaultBranchRef { target { ... on Commit { history(first: 1, author: { id: $id }) { nodes { committedDate } } } } } }`
+    return `r${i}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) { isPrivate defaultBranchRef { target { ... on Commit { history(first: 1, author: { id: $id }) { nodes { committedDate } } } } } }`
   }).join(" ")} }`, { id })
   return Object.fromEntries(repos.flatMap((repo, i) => {
-    const date = data[`r${i}`]?.defaultBranchRef?.target.history.nodes[0]?.committedDate
-    return date ? [[repo, date]] : []
+    const found = data[`r${i}`]
+    return found && !found.isPrivate ? [[repo, found.defaultBranchRef?.target.history.nodes[0]?.committedDate]] : []
   }))
 }
 

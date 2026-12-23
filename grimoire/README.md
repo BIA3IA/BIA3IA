@@ -16,15 +16,17 @@ The root `README.md` and everything in `out/` are overwritten on every run.
 
 - **The sky.** There is a star for each day of the last year, bigger when I did more. The moon has tonight's phase,
   computed from the main terms in Meeus, *Astronomical Algorithms*.
-- **The cards.** A card glows for two weeks after my last commit on the default branch of its project. A new public
-  repository of mine gets a card on the next run, with an arcana that nobody has yet and an eye as its drawing.
+- **The cards.** A card with a repository behind it glows for two weeks after my last commit on its default branch. A
+  new public repository of mine gets a card on the next run, with an arcana that nobody has yet and an eye as its
+  drawing. There is room for seven like that, the newest ones. If a repository becomes private its card loses the link
+  and starts to turn over, and if it comes back public it opens again.
 - **The dragons.** Each one has the number of my commits in its repository. When the moon is full their eyes burn.
 - **The potions.** They are the six PoliNetwork repositories where I merged the most pull requests. The level is my part
   of all the merged ones, bots included, so a bottle can also go down when the others work more than me.
 
 ## Adding a card
 
-A new public repository needs nothing. To choose its name, its arcana and its drawing, or to add something private or
+A new public repository needs nothing, unless a card already has its name. To choose its name, its arcana and its drawing, or to add something private or
 that isn't a repository, write a line in [config.ts](./config.ts):
 
 ```ts

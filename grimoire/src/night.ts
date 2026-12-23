@@ -3,9 +3,6 @@ import { n } from "./svg.ts"
 /** What the pictures of the night have in common. They keep the same colours on a light page and on a dark one. */
 export const NIGHT = { top: "#07050d", deck: "#1c1338", wall: "#38245e" }
 
-/** A column is a hundredth of the page, in the units of the desktop drawings. */
-export const COLUMN = 8.46
-
 /** A four-pointed star. */
 export const star = (x: number, y: number, size: number) =>
   `M${n(x)} ${n(y - size)}Q${n(x)} ${n(y)} ${n(x + size)} ${n(y)}Q${n(x)} ${n(y)} ${n(x)} ${n(y + size)}Q${n(x)} ${n(y)} ${n(x - size)} ${n(y)}Q${n(x)} ${n(y)} ${n(x)} ${n(y - size)}Z`

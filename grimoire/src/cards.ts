@@ -1,6 +1,6 @@
 import { type Family, GROUPS, LOGIN, type Project } from "../config.ts"
 import { icon, motionCss, moving } from "./icons.ts"
-import { awake, type Metrics } from "./metrics.ts"
+import { awake, type Metrics, repoOf, slug } from "./metrics.ts"
 import { fade, NIGHT, roundBottom, star } from "./night.ts"
 import { type Format, measure, n, outline, type Picture } from "./svg.ts"
 
@@ -86,15 +86,17 @@ export type Card = {
 /** "very-normal-place" as I would write it. */
 const spell = (repo: string) => repo.replace(/[-_]+/g, " ").trim().replace(/(^| )\p{Ll}/gu, (letter) => letter.toUpperCase())
 
-/** The deck, suit by suit. My new repositories take the arcana that nobody has yet. */
-export function deck({ fresh }: Pick<Metrics, "fresh">): Record<Family, Card[]> {
+/** The deck, suit by suit. My new repositories take the arcana that nobody has yet, the oldest first, so the next one does not move them. */
+export function deck({ fresh, closed }: Pick<Metrics, "fresh" | "closed">): Record<Family, Card[]> {
+  const of = (family: Family) => GROUPS.filter((group) => group.family === family).flatMap((group) => group.projects)
+    .map((project) => (closed.includes(repoOf(project.href) ?? "") ? { ...project, href: undefined } : project))
   const mine: Project[] = [
-    ...GROUPS.filter((group) => group.family === "violet").flatMap((group) => group.projects),
-    ...fresh.map((repo) => ({ name: spell(repo.split("/")[1]), icon: "eye", href: `https://github.com/${repo}` })),
+    ...of("violet"),
+    ...fresh.toReversed().map((repo) => ({ name: spell(repo.split("/")[1]), icon: "eye", href: `https://github.com/${repo}` })),
   ]
   const free = ARCANA.map((_, i) => i).filter((i) => !mine.some((project) => project.card === i))
   const majors = mine.map((project) => ({ project, i: project.card ?? free.shift() })).filter((entry): entry is { project: Project; i: number } => entry.i !== undefined)
-  const minor = (family: Exclude<Family, "violet">): Card[] => GROUPS.filter((group) => group.family === family).flatMap((group) => group.projects)
+  const minor = (family: Exclude<Family, "violet">): Card[] => of(family)
     .map((project, i) => ({ project, family, number: i ? ROMAN[i + 1] : "Ace", title: `${COUNTS[i]} of ${SUITS[family].name}`, scene: i + 1 }))
   return {
     violet: majors.sort((a, b) => a.i - b.i).map(({ project, i }) => ({ project, family: "violet", number: ROMAN[i], title: ARCANA[i][0], scene: ARCANA[i][1] })),
@@ -175,7 +177,6 @@ export function places(count: number, { cell, most }: { cell: number; most: numb
 const PRIVATE = `https://github.com/${LOGIN}/${LOGIN}/tree/main/grimoire#cards-that-turn-over`
 const MINE = `https://github.com/${LOGIN}?tab=repositories`
 const table = (width: number, height: number): Picture => ({ width, height, body: `<rect width="${n(width)}" height="${height}" fill="${NIGHT.deck}"/>` })
-const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
 
 /** All the cards, and the strip that closes the table. */
 export function tiles(metrics: Metrics): Tile[] {
