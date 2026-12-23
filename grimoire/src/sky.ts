@@ -1,78 +1,37 @@
+import { flight, type Ring, STEPS, travel, wrapped } from "./flight.ts"
 import { MAGA, MAGA_CSS, MAGA_DEFS } from "./maga.ts"
 import { lastYear, type Metrics, total } from "./metrics.ts"
 import { moon, moonOf } from "./moon.ts"
 import { fade, NIGHT, randomFrom, roundTop, star } from "./night.ts"
 import { type Format, n, paragraph, type Picture, plural, text } from "./svg.ts"
+import { flock } from "./wings.ts"
 
 const WORDS = "I build small things for my friends, bigger ones for my student association, and too many after midnight."
 
 export const describeSky = (metrics: Metrics) =>
-  `Bianca. ${WORDS} ${plural(total(lastYear(metrics).map((day) => day.count)), "contribution")} in a year, each day a star. A magician flies around tonight's moon.`
-
-type Point = { x: number; y: number; size: number; face: number; tilt: number }
+  `Bianca. ${WORDS} ${plural(total(lastYear(metrics).map((day) => day.count)), "contribution")} in a year, each day a star. A magician and three dragons fly around tonight's moon.`
 
 /** Where the magician flies, as x, y and size around a moon at (640, 150). She passes in front of it to the right and comes back behind it. */
-const RING = [
+const RING: Ring = [
   [-110, 236, 0.46], [70, 250, 0.48], [250, 250, 0.52], [430, 232, 0.6], [590, 165, 0.76], [740, 105, 0.74], [890, 70, 0.7], [1000, 62, 0.56],
   [960, 70, 0.42], [800, 92, 0.36], [640, 130, 0.33], [480, 180, 0.31], [330, 214, 0.29], [160, 214, 0.28], [0, 206, 0.28], [-110, 212, 0.32],
 ]
-const MOON = { x: 640, y: 150, radius: 92 }
-/** Seconds of a round if she never hurried, and the steps it is made of. */
+/** Seconds of her round if she never hurried. */
 const PACE = 34
-const STEPS = 170
-
-const wrapped = <T>(list: T[], i: number) => list[(i + list.length) % list.length]
-const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
-
-/** The round as a smooth curve through the ring, looking where she goes and leaning when she climbs. */
-function curve(): Point[] {
-  const raw = Array.from({ length: STEPS }, (_, i) => {
-    const at = (i / STEPS) * RING.length
-    const t = at % 1
-    const [a, b, c, d] = [-1, 0, 1, 2].map((shift) => wrapped(RING, Math.floor(at) + shift))
-    return [0, 1, 2].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t))
-  })
-  const kernel = Array.from({ length: 13 }, (_, i) => Math.exp(-((i - 6) ** 2) / 18))
-  const weight = total(kernel)
-  const soften = (list: number[][]) => list.map((entry, i) => entry.map((_, j) => total(kernel.map((k, shift) => k * wrapped(list, i + shift - 6)[j])) / weight))
-  const path = soften(raw)
-  const pose = soften(path.map((_, i) => {
-    const [before, after] = [wrapped(path, i - 1), wrapped(path, i + 1)]
-    const [dx, dy] = [(after[0] - before[0]) / 2, (after[1] - before[1]) / 2]
-    return [Math.tanh(dx / 1.6), clamp(Math.atan2(dy, Math.abs(dx) + 3) * 50, -15, 15)]
-  }))
-  return path.map(([x, y, size], i) => ({ x, y, size, face: pose[i][0], tilt: pose[i][1] }))
-}
-
-/** The same round with less time spent outside of the picture, which goes from `left` to `right`. */
-function flight(left: number, right: number): { points: Point[]; seconds: number } {
-  const path = curve()
-  const outside = ({ x, size }: Point) => Math.max(left - x, x - right) / size
-  const costs = path.map((point) => 1 - 0.72 * clamp((outside(point) - 135) / 40, 0, 1))
-  const whole = total(costs)
-  let [step, spent] = [0, 0]
-  const points = path.map((_, i) => {
-    const wanted = (i / STEPS) * whole
-    while (spent + costs[step] <= wanted) spent += costs[step++]
-    const [from, to, share] = [path[step], wrapped(path, step + 1), (wanted - spent) / costs[step]]
-    const between = (key: keyof Point) => from[key] + (to[key] - from[key]) * share
-    return { x: between("x"), y: between("y"), size: between("size"), face: between("face"), tilt: between("tilt") }
-  })
-  return { points, seconds: (PACE * whole) / STEPS }
-}
+const MOON = { x: 640, y: 150, radius: 92 }
 
 /** The magician in front of the moon and the one behind it are two drawings, and only one shows at a time. */
 function flyers(left: number, right: number): { near: string; far: string; css: string } {
-  const { points, seconds } = flight(left, right)
+  const round = flight(RING, PACE, left, right)
+  const { points, seconds } = round
   const start = seconds * 0.17
   const at = (i: number) => `${n((i / STEPS) * 100)}%`
-  const place = ({ x, y, size, face, tilt }: Point) => `translate(${n(x)}px,${n(y)}px) scale(${(size * face).toFixed(3)},${size.toFixed(3)}) rotate(${n(tilt)}deg)`
   const turns = points.flatMap((point, i) => (point.face * wrapped(points, i + 1).face <= 0 ? [i + 1] : []))
   const shows = (name: string, side: number) => {
     const on = (i: number) => Number(Math.sign(wrapped(points, i).face) === side)
     return `@keyframes ${name}{0%{opacity:${on(0)}}${turns.map((i) => `${at(i)}{opacity:${on(i)}}`).join("")}}`
   }
-  const css = `${MAGA_CSS}.fly{transform:${place(points[Math.round(STEPS * 0.28)])};animation:fly ${n(seconds)}s linear -${n(start)}s infinite}@keyframes fly{${[...points, points[0]].map((point, i) => `${at(i)}{transform:${place(point)}}`).join("")}}`
+  const css = `${MAGA_CSS}${travel("fly", round, start, 0.28)}`
     + `.near,.far{animation:near ${n(seconds)}s step-end -${n(start)}s infinite}.far{opacity:0;animation-name:far}${shows("near", 1)}${shows("far", -1)}`
     + `.dust{opacity:0;animation:dust ${n(seconds)}s linear infinite}@keyframes dust{0%{opacity:0;transform:scale(.2)}1.200%{opacity:1;transform:none}5%{opacity:.75;transform:translateY(5px) scale(.7) rotate(40deg)}11%,100%{opacity:0;transform:translateY(15px) scale(.1) rotate(90deg)}}`
 
@@ -123,6 +82,7 @@ export function drawSky(metrics: Metrics, { phone, width }: Format): Picture {
   const zoom = at.radius / MOON.radius
   const [left, right] = [MOON.x - at.x / zoom, MOON.x + (width - at.x) / zoom]
   const { near, far, css } = flyers(left, right)
+  const dragons = flock(left, right)
 
   const title = text(phone ? 14 : 16, phone ? 66 : 98, "Bianca", { size: phone ? 66 : 92, face: "h" })
   const words = paragraph(phone ? 16 : 19, phone ? 96 : 134, phone ? width - 28 : 420, WORDS, { size: 17, color: "muted" }, phone ? 21 : 23)
@@ -141,8 +101,8 @@ export function drawSky(metrics: Metrics, { phone, width }: Format): Picture {
     + `<rect width="${width}" height="${height}" fill="url(#sky)"/>${stars(metrics, width, height - 87, free)}${around(far)}${moon(at.x, at.y, at.radius, moonOf(metrics.today), "tonight")}`
     + `<g transform="translate(0 ${ground})"><path fill="#33215a" d="M0 330C120 290 210 318 330 300C470 280 560 316 680 296C750 286 810 296 846 304V372H0Z"/><path fill="#1e1437" d="${forest(350, 22, 48, 13)}M0 346H${width}V372H0Z"/>`
     + `<g fill="${NIGHT.top}"><path d="${forest(374, 20, 58, 19)}M0 364H${width}V372H0Z"/>${TOWER}</g>${WINDOWS}</g>`
-    + `${around(near)}${title}${words.svg}</g>`
-  return { width, height, body, css: `${css}.twinkle{animation:twinkle 5s ease-in-out infinite}.window{animation:twinkle 3.400s ease-in-out infinite}@keyframes twinkle{50%{opacity:.35}}` }
+    + `${around(dragons.drawing + near)}${title}${words.svg}</g>`
+  return { width, height, body, css: `${css}${dragons.css}.twinkle{animation:twinkle 5s ease-in-out infinite}.window{animation:twinkle 3.400s ease-in-out infinite}@keyframes twinkle{50%{opacity:.35}}` }
 }
 
 /** The strip under the woods, where the night becomes the table of the cards. */

@@ -11,7 +11,7 @@ const { hasIcon, icon, motionCss } = await import("../src/icons.ts")
 const { isFull, moonOf } = await import("../src/moon.ts")
 const { deck, places } = await import("../src/cards.ts")
 const { potions } = await import("../src/shelf.ts")
-const { files, sections, writeReadme } = await import("../src/readme.ts")
+const { files, pictures, writeReadme } = await import("../src/readme.ts")
 
 afterEach(() => mock.restoreAll())
 
@@ -131,7 +131,7 @@ test("the last commits are read in one go, and what cannot be seen is left out",
 })
 
 const cards = (metrics = EMPTY) => Object.values(deck(metrics)).flat()
-const tiles = (metrics = EMPTY) => sections(metrics).flat()
+const tiles = (metrics = EMPTY) => pictures(metrics)
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "")
 /** Six bottles, more or less full. */
 const GUILD = Array.from({ length: BOTTLES + 2 }, (_, i) => ({ repo: `PoliNetworkOrg/repo-${i}`, mine: 10 * (i + 1), total: 100 }))
@@ -161,23 +161,21 @@ test("only the private cards turn over", () => {
 
 test("the pictures fill every row, and no row is too low for GitHub", () => {
   for (const fresh of [[], ["me/one"], ["me/one", "me/two", "me/three", "me/four", "me/five", "me/six", "me/seven"]]) for (const phone of [false, true]) {
-    for (const section of sections({ ...EMPTY, fresh, guild: GUILD })) {
-      let filled = 0
-      let height = 0
-      for (const tile of section) {
-        const picture = tile.draw({ phone, width: phone ? 350 : 846 })
-        const share = tile.shares[phone ? 1 : 0]
-        const shown = (picture.height / picture.width) * share
-        if (filled === 0) height = shown
-        assert.ok(Math.abs(shown - height) < 0.02, `${tile.name} is as tall as its row`)
-        // A line of text is 24 px high, and a lower row would leave a gap under it.
-        assert.ok(picture.height >= 24, `${tile.name} is ${picture.height} high`)
-        filled += share
-        assert.ok(filled < 100.001, `${tile.name} goes to a new line`)
-        if (filled > 99.999) filled = 0
-      }
-      assert.equal(filled, 0, `${section[0].name}: the last row is not full`)
+    let filled = 0
+    let height = 0
+    for (const tile of pictures({ ...EMPTY, fresh, guild: GUILD })) {
+      const picture = tile.draw({ phone, width: phone ? 350 : 846 })
+      const share = tile.shares[phone ? 1 : 0]
+      const shown = (picture.height / picture.width) * share
+      if (filled === 0) height = shown
+      assert.ok(Math.abs(shown - height) < 0.02, `${tile.name} is as tall as its row`)
+      // A line of text is 24 px high, and a lower row would leave a gap under it.
+      assert.ok(picture.height >= 24, `${tile.name} is ${picture.height} high`)
+      filled += share
+      assert.ok(filled < 100.001, `${tile.name} goes to a new line`)
+      if (filled > 99.999) filled = 0
     }
+    assert.equal(filled, 0, "the last row is not full")
   }
 })
 
@@ -240,7 +238,7 @@ test("the bottles are the repositories where I made the most, and open them", ()
 
 test("the dragons burn with the full moon", () => {
   assert.ok(isFull(moonOf("2026-12-24")) && !isFull(moonOf("2026-12-10")))
-  const dragons = (today: string) => files({ ...EMPTY, today }).get("dragons-dark.svg")!
+  const dragons = (today: string) => files({ ...EMPTY, today }).get("dragons.svg")!
   assert.match(dragons("2026-12-24"), /class="fire"/)
   assert.doesNotMatch(dragons("2026-12-10"), /class="fire"/)
 })

@@ -2,7 +2,7 @@ import { BOTTLES, ORG } from "../config.ts"
 import type { Tile } from "./cards.ts"
 import type { Guild } from "./github.ts"
 import type { Metrics } from "./metrics.ts"
-import { fade, NIGHT, roundBottom, roundTop } from "./night.ts"
+import { fade, NIGHT } from "./night.ts"
 import { EDGE, FALL, RYUK, RYUK_CSS, RYUK_DEFS } from "./ryuk.ts"
 import { type Format, measure, n, outline, paragraph, type Picture, text } from "./svg.ts"
 
@@ -91,11 +91,11 @@ function scenery({ height, planks }: Room, width: number, seen: (x: number, y: n
 }
 
 /** A window on the room: a piece of the scenery with something in front of it. */
-function view(room: Room, width: number, [x, y, w, h]: [number, number, number, number], front: string, css: string, corners = ""): Picture {
+function view(room: Room, width: number, [x, y, w, h]: [number, number, number, number], front: string, css: string): Picture {
   const herbs = scenery(room, width, (at, plank) => at > x && at < x + w && plank >= y && plank < y + h)
   const defs = `<defs><linearGradient id="wall" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${room.height}"><stop stop-color="${NIGHT.deck}"/><stop offset="1" stop-color="${NIGHT.wall}"/></linearGradient>${fade("wood", "#6d4630", "#432a20")}`
-    + `<pattern id="damask" width="56" height="56" patternUnits="userSpaceOnUse"><path fill="#b796e2" opacity=".07" d="M28 8Q28 28 34 28Q28 28 28 48Q28 28 22 28Q28 28 28 8ZM3-5a6 6 0 1 0 0 10a7 7 0 0 1 0-10ZM59-5a6 6 0 1 0 0 10a7 7 0 0 1 0-10ZM3 51a6 6 0 1 0 0 10a7 7 0 0 1 0-10ZM59 51a6 6 0 1 0 0 10a7 7 0 0 1 0-10Z"/></pattern>${corners && `<clipPath id="corners"><path d="${corners}"/></clipPath>`}</defs>`
-  const body = `${defs}<g${corners && ' clip-path="url(#corners)"'}><g transform="translate(${n(-x)} ${n(-y)})">${herbs}${front}</g></g>`
+    + `<pattern id="damask" width="56" height="56" patternUnits="userSpaceOnUse"><path fill="#b796e2" opacity=".07" d="M28 8Q28 28 34 28Q28 28 28 48Q28 28 22 28Q28 28 28 8ZM3-5a6 6 0 1 0 0 10a7 7 0 0 1 0-10ZM59-5a6 6 0 1 0 0 10a7 7 0 0 1 0-10ZM3 51a6 6 0 1 0 0 10a7 7 0 0 1 0-10ZM59 51a6 6 0 1 0 0 10a7 7 0 0 1 0-10Z"/></pattern></defs>`
+  const body = `${defs}<g transform="translate(${n(-x)} ${n(-y)})">${herbs}${front}</g>`
   return { width: w, height: h, body, css: css + (body.includes('class="herb"') ? ".herb{animation:herb 6s ease-in-out infinite}@keyframes herb{from,to{transform:rotate(-2deg)}50%{transform:rotate(3deg)}}" : "") }
 }
 
@@ -122,7 +122,7 @@ export function shelf(metrics: Metrics): Tile[] {
         y = block.bottom + 21
         return block.svg
       }).join("")
-      return view(room, width, [0, 0, width, room.strip], `${title}${words}<g transform="translate(${room.scroll.join(" ")})">${SCROLL}</g>`, SCROLL_CSS, roundTop(width, room.strip))
+      return view(room, width, [0, 0, width, room.strip], `${title}${words}<g transform="translate(${room.scroll.join(" ")})">${SCROLL}</g>`, SCROLL_CSS)
     },
   }
   const slots = DESKTOP_ROOM.slots.map((_, i): Tile => ({
@@ -135,8 +135,7 @@ export function shelf(metrics: Metrics): Tile[] {
       const { y } = room.planks[plank]
       const [from, to] = format.phone ? [y - 146, y + 48] : [room.strip, room.height]
       const width = (share * format.width) / 100
-      const corners = !format.phone && i === 0 ? roundBottom(width, to - from, true, false) : ""
-      return view(room, format.width, [(before * format.width) / 100, from, width, to - from], bottles[i] ? `<g transform="translate(${x} ${y}) scale(${room.scale})">${potion(bottles[i], i)}</g>` : "", bottles[i] ? POTION_CSS : "", corners)
+      return view(room, format.width, [(before * format.width) / 100, from, width, to - from], bottles[i] ? `<g transform="translate(${x} ${y}) scale(${room.scale})">${potion(bottles[i], i)}</g>` : "", bottles[i] ? POTION_CSS : "")
     },
   }))
   const ryuk: Tile = {
@@ -145,7 +144,7 @@ export function shelf(metrics: Metrics): Tile[] {
       const room = roomOf(format)
       const { x, share, top } = room.cat
       const width = (share * format.width) / 100
-      return view(room, format.width, [format.width - width, top, width, room.height - top], `<defs>${RYUK_DEFS}</defs><g transform="translate(${x} ${room.planks.at(-1)!.y})">${RYUK}</g>`, RYUK_CSS, roundBottom(width, room.height - top, format.phone))
+      return view(room, format.width, [format.width - width, top, width, room.height - top], `<defs>${RYUK_DEFS}</defs><g transform="translate(${x} ${room.planks.at(-1)!.y})">${RYUK}</g>`, RYUK_CSS)
     },
   }
   return [top, ...slots, ryuk]

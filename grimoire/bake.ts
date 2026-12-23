@@ -12,5 +12,5 @@ const bitmap = (name: string, svg: string, width: number) => {
   const png = execFileSync("rsvg-convert", ["--width", String(width)], { input: svg, maxBuffer: 2 ** 26 })
   execFileSync("magick", ["png:-", "-quality", "82", join(scales, `${name}.webp`)], { input: png })
 }
-for (const { id } of DRAGONS) bitmap(id, scalesOf(id), 822)
+for (const { id } of DRAGONS) bitmap(id, scalesOf(id), 930)
 bitmap("moon", faceOf(), 420)

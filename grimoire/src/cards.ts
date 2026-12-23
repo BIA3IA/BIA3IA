@@ -1,7 +1,7 @@
 import { type Family, GROUPS, LOGIN, type Project } from "../config.ts"
 import { icon, motionCss, moving } from "./icons.ts"
 import { awake, type Metrics, repoOf, slug } from "./metrics.ts"
-import { fade, NIGHT, roundBottom, star } from "./night.ts"
+import { beam, fade, NIGHT, star } from "./night.ts"
 import { type Format, measure, n, outline, type Picture } from "./svg.ts"
 
 /** Colours of the families, bright enough for the night. */
@@ -209,7 +209,7 @@ export function tiles(metrics: Metrics): Tile[] {
   })
   const strip = (name: string, share: number, draw: Tile["draw"]): Tile => ({ name, href: MINE, alt: "My repositories", shares: [share, 100], draw })
   const gap = strip("cards-gap", together ? room : 100, ({ phone, width }) => (!phone && together ? table(room * TABLE.desktop.unit, TABLE.desktop.height) : table(width, 26)))
-  const end = strip("cards-end", 100, ({ width }) => ({ width, height: 26, body: `<path fill="${NIGHT.deck}" d="${roundBottom(width, 26)}"/>` }))
+  const end = strip("cards-end", 100, ({ width }) => ({ width, height: 26, body: `<rect width="${width}" height="26" fill="${NIGHT.deck}"/>${beam(width, 14, 12)}` }))
   return [...dealt.slice(0, all.length - tommi.length), ...(tommi.length ? [gap] : []), ...dealt.slice(all.length - tommi.length), end]
 }
 
