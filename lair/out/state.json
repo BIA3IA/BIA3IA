@@ -109,7 +109,7 @@
   "2026-12-02": 1,
   "2026-12-09": 5,
   "2026-12-16": 44,
-  "2026-12-23": 321,
+  "2026-12-23": 327,
   "2026-01-15": 27,
   "2026-01-29": 7,
   "2026-02-12": 3,
@@ -147,6 +147,7 @@
   "2026-12-03": 19,
   "2026-12-10": 8,
   "2026-12-17": 125,
+  "2026-12-24": 113,
   "2026-01-09": 3,
   "2026-01-16": 2,
   "2026-01-23": 7,
@@ -209,7 +210,7 @@
   "BIA3IA/Prova-Finale-di-API": "2025-09-16",
   "viganogabriele/progetto-fhci": "2026-12-22",
   "toto04/echoquest": "2026-12-23",
-  "BIA3IA/boh-fame": "2026-12-23",
+  "BIA3IA/boh-fame": "2026-12-24",
   "BIA3IA/hair_pin": "2026-12-23",
   "BIA3IA/trajecta": "2026-12-23",
   "BIA3IA/anxious-deadline": "2026-12-23",
@@ -226,17 +227,17 @@
   {
    "repo": "PoliNetworkOrg/web",
    "mine": 103,
-   "total": 237
+   "total": 238
   },
   {
    "repo": "PoliNetworkOrg/backend",
-   "mine": 59,
-   "total": 193
+   "mine": 60,
+   "total": 196
   },
   {
    "repo": "PoliNetworkOrg/admin",
-   "mine": 45,
-   "total": 178
+   "mine": 47,
+   "total": 181
   },
   {
    "repo": "PoliNetworkOrg/live-audience",
@@ -256,7 +257,7 @@
   {
    "repo": "PoliNetworkOrg/telegram",
    "mine": 4,
-   "total": 114
+   "total": 127
   },
   {
    "repo": "PoliNetworkOrg/polinetwork-cd",
