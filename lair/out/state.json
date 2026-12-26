@@ -1,5 +1,5 @@
 {
- "today": "2026-12-25",
+ "today": "2026-12-26",
  "days": {
   "2025-12-21": 8,
   "2026-01-25": 2,
@@ -179,7 +179,7 @@
   "2026-12-04": 47,
   "2026-12-11": 6,
   "2026-12-18": 251,
-  "2026-12-25": 1,
+  "2026-12-25": 19,
   "2026-01-17": 3,
   "2026-01-31": 2,
   "2026-05-02": 1,
@@ -193,7 +193,8 @@
   "2026-11-07": 5,
   "2026-11-28": 4,
   "2026-12-05": 15,
-  "2026-12-19": 77
+  "2026-12-19": 77,
+  "2026-12-26": 1
  },
  "sealed": {
   "BIA3IA/DragoNero": 38,
@@ -211,7 +212,7 @@
   "BIA3IA/Prova-Finale-di-API": "2025-09-16",
   "viganogabriele/progetto-fhci": "2026-12-22",
   "toto04/echoquest": "2026-12-23",
-  "BIA3IA/boh-fame": "2026-12-24",
+  "BIA3IA/boh-fame": "2026-12-25",
   "BIA3IA/hair_pin": "2026-12-23",
   "BIA3IA/trajecta": "2026-12-23",
   "BIA3IA/anxious-deadline": "2026-12-23",
@@ -232,13 +233,13 @@
   },
   {
    "repo": "PoliNetworkOrg/backend",
-   "mine": 60,
-   "total": 201
+   "mine": 61,
+   "total": 204
   },
   {
    "repo": "PoliNetworkOrg/admin",
-   "mine": 47,
-   "total": 183
+   "mine": 48,
+   "total": 184
   },
   {
    "repo": "PoliNetworkOrg/live-audience",
