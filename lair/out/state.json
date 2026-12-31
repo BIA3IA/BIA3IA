@@ -151,7 +151,7 @@
   "2026-12-10": 8,
   "2026-12-17": 125,
   "2026-12-24": 141,
-  "2026-12-31": 1,
+  "2026-12-31": 6,
   "2026-01-09": 3,
   "2026-01-16": 2,
   "2026-01-23": 7,
@@ -232,18 +232,18 @@
  "guild": [
   {
    "repo": "PoliNetworkOrg/web",
-   "mine": 106,
-   "total": 267
+   "mine": 108,
+   "total": 272
   },
   {
    "repo": "PoliNetworkOrg/backend",
-   "mine": 67,
-   "total": 225
+   "mine": 68,
+   "total": 227
   },
   {
    "repo": "PoliNetworkOrg/admin",
-   "mine": 55,
-   "total": 196
+   "mine": 56,
+   "total": 199
   },
   {
    "repo": "PoliNetworkOrg/live-audience",
@@ -261,14 +261,14 @@
    "total": 33
   },
   {
+   "repo": "PoliNetworkOrg/polinetwork-cd",
+   "mine": 4,
+   "total": 52
+  },
+  {
    "repo": "PoliNetworkOrg/telegram",
    "mine": 4,
    "total": 130
-  },
-  {
-   "repo": "PoliNetworkOrg/polinetwork-cd",
-   "mine": 3,
-   "total": 51
   },
   {
    "repo": "PoliNetworkOrg/auth-kit",
@@ -308,7 +308,7 @@
   {
    "repo": "PoliNetworkOrg/docs",
    "mine": 0,
-   "total": 35
+   "total": 39
   },
   {
    "repo": "PoliNetworkOrg/esign",
