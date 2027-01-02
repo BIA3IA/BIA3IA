@@ -199,7 +199,8 @@
   "2026-11-28": 2,
   "2026-12-05": 15,
   "2026-12-19": 77,
-  "2026-12-26": 19
+  "2026-12-26": 19,
+  "2027-01-02": 3
  },
  "sealed": {
   "BIA3IA/DragoNero": 38,
@@ -244,7 +245,7 @@
   {
    "repo": "PoliNetworkOrg/admin",
    "mine": 56,
-   "total": 199
+   "total": 200
   },
   {
    "repo": "PoliNetworkOrg/live-audience",
@@ -269,7 +270,7 @@
   {
    "repo": "PoliNetworkOrg/telegram",
    "mine": 4,
-   "total": 130
+   "total": 131
   },
   {
    "repo": "PoliNetworkOrg/auth-kit",
